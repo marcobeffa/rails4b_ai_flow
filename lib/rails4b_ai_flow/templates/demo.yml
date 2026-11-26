@@ -1,0 +1,38 @@
+- nome: demo_generaimpresa_mvp
+  titolo: "DEMO — GeneraImpresa MVP"
+  descrizione: "Piano dimostrativo: creare progetti e organizzare gli obiettivi. Nessun codice viene eseguito."
+  steps:
+    - id: '01_fondamenta'
+      titolo: Fondamenta
+      descrizione: Configurare Rails e il layout generale.
+      stima_minuti: 60
+      esempio: 'Verificare stack, configurazione locale e pagina iniziale.'
+    - id: '02_autenticazione'
+      titolo: Autenticazione
+      descrizione: Consentire accesso e uscita degli utenti.
+      stima_minuti: 90
+      esempio: 'Riutilizzare l’autenticazione esistente e verificare accessi non autorizzati.'
+    - id: '03_progetti'
+      titolo: Gestione progetti
+      descrizione: Creare e visualizzare i propri progetti.
+      stima_minuti: 120
+      esempio: 'Valutare il model Project, associazione utente, validazioni e CRUD.'
+    - id: '04_obiettivi'
+      titolo: Gestione obiettivi
+      descrizione: Associare obiettivi ai progetti.
+      stima_minuti: 90
+      esempio: 'Definire associazioni, autorizzazioni e criteri di accettazione.'
+- nome: demo_flowpulse_notifiche
+  titolo: "DEMO — FlowPulse Notifiche"
+  descrizione: "Piano dimostrativo: configurare notifiche email. Nessun invio reale."
+  steps:
+    - id: '01_email'
+      titolo: Configurazione email
+      descrizione: Studiare Action Mailer e SMTP.
+      stima_minuti: 60
+      esempio: 'Usare configurazione locale e credenziali di test, senza inviare email.'
+    - id: '02_notifiche'
+      titolo: Notifiche
+      descrizione: Progettare notifiche per eventi e impegni.
+      stima_minuti: 120
+      esempio: 'Definire destinatari, eventi, template e test senza dati personali.'

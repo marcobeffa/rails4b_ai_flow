@@ -1,0 +1,93 @@
+# Changelog — rails4b_ai_flow (Rails4Business)
+
+Tutte le modifiche significative della Rails Engine sono registrate qui, dalla più recente alla più vecchia. Versioni secondo Semantic Versioning (MAJOR.MINOR.PATCH). Durante la serie 0.x l'interfaccia può ancora evolvere.
+
+## [Non rilasciato]
+
+- Nessuna modifica in attesa.
+
+## [0.5.0] — 2026-11-26
+
+- Namespace `Rails4bAiFlow`, generator `rails4b_ai_flow:install`, controller `PianiController` e route `/rails4b_ai_flow`.
+- Rinominati percorsi di caricamento, viste e riferimenti interni; rimosso il vecchio entrypoint.
+- Migrazione manuale del mount nell’app ospitante; schema YAML e cartella `docs_rails4b/` invariati.
+
+## [0.4.4] — 2026-11-26
+
+### Modificato
+- Nome definitivo della gemma e repository: `rails4b_ai_flow`.
+- Aggiornati gemspec, entry point Bundler e README.
+- Namespace Rails4business, generator, route e dati esistenti invariati.
+
+## [0.4.3] — 2026-11-26
+
+### Modificato
+- Nome della gemma e della repository: `rails4b_ai_flow_plan`.
+- Nuovo gemspec e punto di ingresso Bundler coerenti con il nome del pacchetto.
+- Aggiornate le istruzioni di installazione locale, da GitHub e di migrazione dal vecchio nome.
+- Namespace interno `Rails4business`, generator `rails4business:install`, route e schema YAML invariati per compatibilità.
+
+## [0.4.2] — 2026-11-26
+
+### Documentazione e repository
+- Aggiunto `.gitignore` per escludere pacchetti, release locali e file temporanei.
+- Documentata la gestione delle versioni esclusivamente tramite Git e tag, senza archivi duplicati.
+- Nessuna modifica funzionale o allo schema YAML.
+
+## [0.4.1] — 2026-11-26
+
+### Documentazione
+- Aggiunto questo changelog, incluso anche nel pacchetto `.gem`.
+- Documentato il metodo di gestione delle versioni tramite Git e tag.
+- Nessuna modifica funzionale rispetto alla 0.4.0; nessuna migrazione dei dati.
+
+## [0.4.0] — 2026-11-26
+
+### Aggiunto
+- Creazione di bozze Markdown tramite modal con titolo e descrizione.
+- Archivio `docs_rails4b/bozze/`, copia del percorso relativo e del prompt per trasformare la bozza in YAML.
+- Prompt `creazione_piano` personalizzabile; aggiornamento dell'elenco dei piani.
+- Nessun avvio automatico dell'AI.
+
+## [0.3.1] — 2026-11-26
+
+### Modificato
+- Un solo accordion aperto; fasi completate nel breadcrumb.
+- Apertura della fase corrente e avanzamento della navigazione dopo approvazione.
+- Prompt, editor e storico richiudibili; disposizione responsive dei controlli.
+- Comandi Inizia, Concludi per ora, Riprendi, Completato.
+
+## [0.3.0] — 2026-11-26
+
+### Aggiunto
+- Sessioni di lavoro nel YAML: inizio, fine, pausa, ripresa, note e modello AI facoltativo.
+- Calcolo dei tempi, storico e correzione manuale degli orari.
+- Conservazione dei tempi precedenti e limitazione delle sessioni contemporanee.
+
+## [0.2.1] — 2026-11-26
+
+### Corretto
+- Sintassi ERB: blocco `unless` seguito da `elsif`.
+
+### Aggiunto
+- Due piani demo (GeneraImpresa MVP e FlowPulse Notifiche) con documenti di esempio.
+- Opzione di installazione `--no-demo`; conservazione dei documenti esistenti.
+
+## [0.2.0] — 2026-11-26
+
+### Aggiunto
+- Prompt contestuali copiabili e configurabili in `prompts.yml`.
+- Protocollo di supervisione in `protocollo.md` e riferimenti per Codex e Claude Code.
+- Stati di lavoro distinti dall'approvazione umana.
+
+## [0.1.0] — 2026-11-26
+
+### Aggiunto
+- Prima Rails Engine locale, con un controller e due model Ruby senza database.
+- Importazione YAML, generazione delle cartelle e dei documenti MD, accordion, breadcrumb e avanzamento.
+- Conferme manuali e invalidazione delle approvazioni dopo modifiche ai documenti.
+- Nessuna esecuzione automatica di agenti, Git o deploy.
+
+## Limiti di verifica
+
+Lo storico è ricostruito dalle versioni sviluppate finora, non da tag Git già esistenti. I test dei model e i controlli di sintassi non sostituiscono un collaudo completo di ActionView in Rails 8 e dell'interfaccia nel browser.

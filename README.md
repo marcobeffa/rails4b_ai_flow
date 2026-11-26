@@ -1,0 +1,117 @@
+# rails4b_ai_flow 0.5.0 — Engine locale Rails4Business
+
+Ruby >= 3.2 (Rails 8 richiede Ruby >= 3.2), Rails 8. Nessun database aggiuntivo. Installare da sorgente:
+
+```ruby
+# Gemfile del progetto Rails
+ gem 'rails4b_ai_flow', path: '../rails4b_ai_flow', group: :development
+```
+
+```sh
+bundle install
+bin/rails generate rails4b_ai_flow:install
+bin/rails server -b 127.0.0.1
+```
+
+Aprire http://localhost:3000/rails4b_ai_flow. Solo ambiente development e richieste loopback. Non esporre il server tramite tunnel o proxy. Il generator aggiunge la route se manca e preserva i documenti esistenti.
+
+## Migrazione alla 0.5.0
+
+Arrestare il server. Conservare `docs_rails4b/` e la directory `.git` della gemma.
+Sostituire i sorgenti, eliminando i vecchi file del namespace (non sovrapporre semplicemente gli ZIP).
+Nel Gemfile mantenere solo `rails4b_ai_flow`. Prima di qualsiasi comando Rails, rimuovere il vecchio mount `Rails4business::Engine` da config/routes.rb (oppure sostituirlo con il nuovo mount indicato sotto).
+
+```ruby
+mount Rails4bAiFlow::Engine => "/rails4b_ai_flow" if Rails.env.development?
+```
+
+Eseguire `bundle update rails4b_ai_flow` e `bin/rails generate rails4b_ai_flow:install --no-demo`.
+Il generator non riscrive i piani esistenti. Il namespace, il controller e il generator precedenti non sono più disponibili.
+
+## Aggiornamento 0.2.1
+
+Corretto il blocco ERB `unless` / `elsif` nella vista principale. L’installazione genera per impostazione predefinita due piani chiaramente contrassegnati come DEMO, con sei step complessivi e tutti i documenti. Non vengono eseguiti agenti, modifiche al codice applicativo, commit, push o deploy. I piani esistenti non vengono sovrascritti.
+
+Sostituire la cartella della gemma (non la cartella `docs_rails4b` del progetto), arrestare il server e lanciare:
+
+```sh
+bundle update rails4b_ai_flow
+bin/rails generate rails4b_ai_flow:install
+bin/rails server -b 127.0.0.1
+```
+
+Per installare senza esempi: `bin/rails generate rails4b_ai_flow:install --no-demo`.
+
+I piani demo sono `docs_rails4b/demo_generaimpresa_mvp.yml` e `docs_rails4b/demo_flowpulse_notifiche.yml`, con le rispettive cartelle. Gli stati sono dimostrativi; nessuna implementazione è stata approvata o eseguita.
+
+Verifiche locali: `ruby test/piano_test.rb` e `ruby test/template_test.rb`. Il secondo test verifica la sintassi Ruby della vista con un adattamento dei blocchi degli helper Rails, non il rendering effettivo con ActionView. Rails 8 non è disponibile nell’ambiente di compilazione.
+
+## Piano di esempio manuale
+
+Salvare come `docs_rails4b/30_11_2026_08_50_mvp.yml` oppure importare dalla pagina:
+
+```yaml
+titolo: GeneraImpresa MVP
+descrizione: Prima versione funzionante
+steps:
+  - id: '01_fondamenta'
+    titolo: Fondamenta
+    descrizione: Configurare Rails
+    stima_minuti: 60
+  - id: '02_progetti'
+    titolo: Progetti
+    descrizione: Creazione dei progetti
+    stima_minuti: 120
+```
+
+Aprire il piano, generare i documenti mancanti. Le cartelle degli step usano ID stabili. Compilare i documenti con Codex o Claude in VS Code, ricaricare la pagina e confermare personalmente ogni fase. Le modifiche ai documenti invalidano la conferma e le fasi successive tramite SHA-256. Non modificare manualmente stato e impronte nel YAML. Non eseguire due salvataggi contemporanei: questa versione presuppone un singolo utente locale. Il codice non esegue Git, AI o deploy: le conferme registrano la supervisione umana. Markdown visualizzato come testo sicuro, non HTML renderizzato. I file YAML non validi non appaiono nell'elenco.
+
+## Verifica
+
+`ruby test/piano_test.rb` verifica la gestione dei file senza Rails. L'integrazione Rails 8 deve essere verificata nel progetto ospite. Nessuna pubblicazione su RubyGems.
+
+## Novità 0.2.0
+
+Dopo l’aggiornamento eseguire nuovamente `bin/rails generate rails4b_ai_flow:install` per creare protocollo.md e prompts.yml e aggiungere il riferimento in AGENTS.md e CLAUDE.md. Non vengono sovrascritti i piani. I prompt contestuali si copiano manualmente; nessun agente viene avviato. Gli stati di lavorazione sono manuali e separati dalla conferma OK. Le istruzioni per le AI non sono una barriera tecnica: configurare anche i permessi degli agenti.
+
+## Novità 0.3.0 — Sessioni di lavoro
+
+Ogni fase, inclusa la pianificazione, offre Inizia, Termina per ora, Riprendi e Completa e approva (OK). Il timer non avvia AI. Le sessioni hanno inizio/fine ISO 8601, modello facoltativo, nota ed esito. Sono salvate in `steps[].sessioni` nel piano YAML; nessun database. Una sola sessione aperta per progetto (fra i piani validi). Chiudere il browser non ferma il tempo: rientrare nella fase e terminarla. Gli orari delle sessioni chiuse si possono correggere in formato ISO 8601. I minuti precedenti vengono conservati in `tempo_precedente_minuti`; non vengono inventate sessioni retroattive. I totali sono calcolati dalle durate, non dal numero di approvazioni. Il contatore della fase aperta si aggiorna nel browser; i riepiloghi si aggiornano al caricamento della pagina. Gli orari sono quelli del server locale. Le scritture HTTP sono serializzate con `docs_rails4b/sessioni.lock` (file tecnico, escludibile da Git). Non modificare lo stesso YAML contemporaneamente da editor e browser; il lock non protegge modifiche esterne. Le correzioni manuali possono sovrapporsi temporalmente: controllare gli orari. Nessun commit, push, deploy o agente viene eseguito automaticamente.
+
+Aggiornare solo la cartella della gemma, preservando `docs_rails4b`. Eseguire `bundle update rails4b_ai_flow`, poi riavviare Rails. Il generator resta facoltativo per chi ha già installato la gemma.
+
+## 0.3.1 — Interfaccia progressiva
+
+Una sola fase aperta, fasi approvate nel breadcrumb (consultabili), apertura automatica della prima fase non approvata o della sessione attiva. Prompt, editor e storico richiudibili. Pulsanti Inizia, Concludi per ora, Riprendi e Completato. Nessuna modifica allo schema dei dati. Le fasi future restano consultabili ma non avviabili prima delle precedenti. Rendering Rails 8 ancora da collaudare.
+
+## 0.4.0 — Bozze del piano
+In Tutti i piani, Crea bozza del piano salva titolo e descrizione in `docs_rails4b/bozze/`. Copia il prompt contestuale in VS Code: solo l'AI, su ordine umano, crea il YAML. Aggiorna l'elenco e genera i documenti mancanti dal piano. Le bozze restano recuperabili. Il prompt `creazione_piano` è personalizzabile in prompts.yml; nei file precedenti si usa il default incluso nella gemma. Non serve rilanciare il generator: la cartella nasce al primo salvataggio.
+
+## Versioni e changelog
+
+Conservare una sola repository Git per i sorgenti. Lo storico delle modifiche è in [CHANGELOG.md](CHANGELOG.md); le versioni sono identificate dai tag Git. Non conservare ZIP, `.gem` o cartelle `releases/` nella repository. Nessun processo automatico di pubblicazione.
+
+### Prima pubblicazione (repository GitHub vuota già creata)
+
+```sh
+git init -b main
+git add .
+git diff --cached --stat
+git commit -m "Release 0.5.0"
+git tag -a v0.5.0 -m "Release 0.5.0"
+git remote add origin git@github.com:TUO_USERNAME/rails4b_ai_flow.git
+git push -u origin main
+git push origin v0.5.0
+```
+
+Se esiste già una repository locale, conservare `.git/` e aggiornare i sorgenti senza reinizializzarla. Verificare `git remote -v` prima di pubblicare. Non creare tag retroattivi per versioni non presenti nello storico Git.
+
+### Installazione da GitHub
+
+```ruby
+group :development do
+  gem "rails4b_ai_flow", github: "TUO_USERNAME/rails4b_ai_flow", tag: "v0.5.0"
+end
+```
+
+Per lo sviluppo locale resta disponibile `path: "../rails4b_ai_flow"`. Per ogni nuova versione aggiornare gemspec e changelog, eseguire i test, verificare il diff e creare commit e tag soltanto dopo approvazione umana. GitHub permette di scaricare i sorgenti di ogni tag senza conservare ZIP nel repository. I documenti `docs_rails4b/` dell'applicazione ospitante rimangono separati dalla gemma; non cancellarli durante gli aggiornamenti. Eventuali documenti di sviluppo della gemma stessa possono essere versionati dopo verifica dei contenuti.

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rails4Business</title>
+<%= csrf_meta_tags %><style>
+*{box-sizing:border-box}body{font:15px system-ui;color:#26272b;background:#f6f7f8;margin:0}main{max-width:1000px;margin:36px auto;padding:0 20px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;padding-bottom:16px}h1{font-size:23px}h2{font-size:19px}a{color:#a52c35}nav{margin:20px 0;color:#666}section,details{background:white;border:1px solid #dedfe2;border-radius:10px;margin:12px 0;padding:18px}summary{cursor:pointer;font-weight:650}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #eee}small{color:#65676d}progress{width:100%;accent-color:#327b58;height:12px}button,input,textarea{font:inherit}button{background:#a52c35;color:white;border:0;border-radius:6px;padding:10px 14px;cursor:pointer}button.secondary{background:#eee;color:#333}button:disabled{opacity:.45;cursor:default}textarea{width:100%;min-height:320px;padding:14px;font:14px monospace;border:1px solid #ddd;border-radius:6px;line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f7f8;padding:16px;border-radius:6px}form{margin:12px 0} .ok{color:#327b58} .muted{color:#666} .num{display:inline-block;background:#f1f1f3;padding:6px 10px;border-radius:5px;margin-right:8px} @media(max-width:600px){td,th{padding:8px 4px}main{padding:0 10px}}
+
+header h1{margin:0}main{max-width:900px}h2{margin-top:0}p{line-height:1.55}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}nav a{overflow-wrap:anywhere}.spread{display:flex;justify-content:space-between;gap:12px}.phase-crumb{font-size:13px;margin:12px 0}.phase-crumb a{color:#327b58;text-decoration:none}.phase-crumb a.selected{text-decoration:underline}.fase{padding:0;overflow:hidden}.fase>summary{display:flex;align-items:center;gap:8px;padding:14px 18px;list-style:none}.fase>summary::-webkit-details-marker{display:none}.fase>summary:after{content:'⌄';color:#777}.fase[open]>summary:after{content:'⌃'}.fase[open]>summary{border-bottom:1px solid #e9e9eb}.phase-title{flex:1}.phase-state{font-weight:400;white-space:nowrap}.phase-body{padding:18px}.subpanel{padding:10px 0;border:0;border-radius:0;border-top:1px solid #eee;margin:8px 0;background:transparent}.subpanel summary{font-size:14px;font-weight:500}.document{margin:16px 0}.path{overflow-wrap:anywhere}pre{margin:8px 0;line-height:1.55;max-height:500px;overflow:auto}textarea{min-height:0;resize:vertical}input[type=submit]{background:#a52c35;color:white;border:0;border-radius:6px;padding:10px 14px;cursor:pointer}input[type=submit].secondary{background:#eee;color:#333}input:disabled{opacity:.45;cursor:default}input[type=text],input[type=file]{max-width:100%;padding:8px;border:1px solid #ddd;border-radius:6px}label{display:block;margin:8px 0}label input[type=text]{display:block;width:100%}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.actions form{margin:0}.sessioni{border:0;border-top:1px solid #eee;border-radius:0;padding:14px 0 0;margin:16px 0 0}.sessioni .subpanel{margin:12px 0}.table-wrap{overflow-x:auto}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a52c35;outline-offset:3px}@media(max-width:600px){main{margin:16px auto}.phase-body{padding:12px}.fase>summary{padding:12px}.phase-state{font-size:11px}table{font-size:13px}.actions>*{max-width:100%}}
+dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12px;padding:24px;color:inherit}dialog::backdrop{background:#0006}dialog textarea{width:100%}.draft-tools{border-top:1px solid #eee;padding-top:16px;margin-top:16px}.draft-list{padding-left:20px}.draft-list li{margin:8px 0}.draft-path{width:100%;font-family:monospace}dialog h2{margin:0 0 12px}
+</style></head>
+<body data-turbo="false">
+<main>
+<header>
+<h1>Rails4Business <small> / Sviluppo</small>
+</h1><small>Locale · docs_rails4b</small>
+</header>
+<nav>
+<%= link_to 'Tutti i piani', root_path %>
+<% if @piano %> › <%= link_to @piano.dati['titolo'], root_path(piano: @piano.nome) %>
+<% end %>
+<% if @step %> › <%= @step.id %> · <%= @step.dati['titolo'] %>
+<% end %>
+</nav>
+<% if !@piano %>
+<details open>
+<summary><span class="num">0</span> Tutti i piani</summary>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piano</th>
+<th>Avanzamento</th>
+<th>Step</th><th>Tempo</th>
+</tr>
+</thead>
+<tbody>
+<% @piani.each do |p| %>
+<tr>
+<td>
+<%= link_to p.dati['titolo'], root_path(piano: p.nome) %><br><small>
+<%= p.nome %>.yml</small>
+</td>
+<td><progress max="100" value="<%= p.percentuale %>"></progress> <small>
+<%= p.percentuale %>%</small>
+</td>
+<td>
+<%= p.steps.count { |s| s.completate == 7 } %>/<%= p.steps.size %>
+</td><td><%= p.minuti_totali %> min</td>
+</tr>
+<% end %>
+</tbody>
+</table></div>
+<div class="draft-tools">
+<div class="spread"><h2>Importa piano YAML</h2><button type="button" id="apri-bozza">Crea bozza del piano</button></div>
+<dialog id="modal-bozza" aria-labelledby="titolo-modal">
+  <h2 id="titolo-modal">Nuova bozza del piano</h2>
+  <p><small>La gemma salva il Markdown e prepara il prompt. Nessuna AI viene avviata.</small></p>
+  <%= form_with url: bozza_path, local: true, data: { turbo: false } do |f| %>
+    <label>Titolo <%= f.text_field :titolo, required: true, maxlength: 200, autofocus: true %></label>
+    <label>Descrizione e obiettivo <%= f.text_area :descrizione, required: true, rows: 6 %></label>
+    <div class="actions"><%= f.submit 'Crea bozza' %><button type="button" class="secondary" id="chiudi-bozza">Annulla</button></div>
+  <% end %>
+</dialog>
+<%= form_with url: importa_path, multipart: true, local: true, data: { turbo: false } do |f| %>
+<%= f.file_field :file, accept: '.yml', required: true %> <%= f.submit 'Importa e genera file' %>
+<% end %>
+<% if @bozza %>
+  <section>
+    <h2>Bozza pronta</h2>
+    <label>Percorso relativo <input type="text" class="draft-path" readonly id="percorso-bozza" value="docs_rails4b/bozze/<%= @bozza %>.md"></label>
+    <button type="button" class="secondary" data-copy="percorso-bozza">Copia percorso relativo</button>
+    <label for="prompt-bozza">Prompt da impartire in VS Code</label>
+    <textarea id="prompt-bozza" readonly rows="10"><%= @prompt_bozza %></textarea>
+    <div class="actions"><button type="button" data-copy="prompt-bozza">Copia prompt</button><%= link_to 'Aggiorna elenco piani', root_path %></div>
+  </section>
+<% end %>
+<% if @bozze.any? %>
+  <details class="subpanel"><summary>Bozze salvate (<%= @bozze.size %>)</summary><ul class="draft-list">
+    <% @bozze.each do |nome| %><li><%= link_to nome + '.md', root_path(bozza: nome) %></li><% end %>
+  </ul></details>
+<% end %>
+<p><small>Puoi creare un YAML in docs_rails4b e aggiornare questa lista.</small></p>
+</div>
+</details>
+<% elsif !@step %>
+<details open>
+<summary><span class="num">1</span> Pianificazione</summary>
+<h2>
+<%= @piano.dati['titolo'] %>
+</h2>
+<p>
+<%= @piano.dati['descrizione'] %>
+</p><progress max="100" value="<%= @piano.percentuale %>"></progress><small>
+<%= @piano.percentuale %>% completato · ChatGPT High, chat esterna</small>
+<%= button_to 'Genera documenti mancanti', genera_path(piano: @piano.nome), class: 'secondary' %>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Fasi</th>
+<th>Tempo</th>
+</tr>
+</thead>
+<tbody>
+<% @piano.steps.each do |s| %>
+<tr>
+<td>
+<%= link_to "#{s.id} · #{s.dati['titolo']}", root_path(piano: @piano.nome, step: s.id) %><br><small>
+<%= s.dati['descrizione'] %></small>
+</td>
+<td><progress max="7" value="<%= s.completate %>"></progress><small>
+<%= s.completate %>/7</small>
+</td>
+<td><progress max="<%= [s.dati['stima_minuti'],1].max %>" value="<%= s.minuti_totali %>"></progress><small>
+<%= s.minuti_totali %>/<%= s.dati['stima_minuti'] %> min</small>
+</td>
+</tr>
+<% end %>
+</tbody>
+</table></div>
+</details>
+<% else %>
+<section class="step-head">
+  <h2><%= @step.dati['titolo'] %></h2>
+  <p><%= @step.dati['descrizione'] %></p>
+  <progress max="7" value="<%= @step.completate %>"></progress>
+  <div class="spread"><small><%= @step.completate %>/7 fasi</small><small><%= @step.minuti_totali %> min totali</small></div>
+</section>
+<% labels = {'pianificazione'=>['Pianificazione','Chat esterna · ChatGPT High'], 'progettazione'=>['Progettazione','VS Code · Claude Opus / Codex Astra'], 'approvazione'=>['Approvazione','Tu + chat esterne'], 'implementazione'=>['Implementazione','VS Code · Codex Sol / Claude Sonnet'], 'revisione'=>['Revisione','VS Code · Claude Sonnet / Astra'], 'commit_push'=>['Commit e push','Tu + Git'], 'deploy'=>['Deploy','Tu + Kamal']} %>
+<% if @step.completate > 0 %>
+<nav class="phase-crumb" aria-label="Fasi completate">
+  <% labels.each do |fase, label| %>
+    <% if @step.ok?(fase) %>
+      <%= link_to "✓ #{label[0]}", root_path(piano: @piano.nome, step: @step.id, fase: fase), class: (@fase == fase ? 'selected' : nil) %><span aria-hidden="true">›</span>
+    <% end %>
+  <% end %>
+</nav>
+<% end %>
+<% if @step.completate == 7 %><p class="ok">✓ Step completato. <%= link_to 'Torna al piano', root_path(piano: @piano.nome) %></p><% end %>
+<% labels.each_with_index do |(fase, label), i| %>
+  <% next if @step.ok?(fase) && @fase != fase %>
+  <% pronta = i == 0 || @step.ok?(Rails4bAiFlow::Piano::FASI[i-1]) %>
+  <details class="fase" name="fasi" <%= 'open' if @fase == fase %>>
+    <summary><span class="num"><%= i+1 %></span><span class="phase-title"><%= label[0] %></span><small class="phase-state"><%= @step.ok?(fase) ? 'OK' : @step.sessione_aperta(fase) ? 'In corso' : !pronta ? 'In attesa' : @step.sessioni(fase).any? ? 'In pausa' : 'Da iniziare' %></small></summary>
+    <div class="phase-body">
+      <p class="muted"><%= label[1] %></p>
+      <% if fase == 'pianificazione' %>
+        <p><strong>Obiettivo</strong></p><p><%= @step.dati['descrizione'] %></p>
+        <small><%= @piano.nome %>.yml</small>
+      <% else %>
+        <details class="subpanel"><summary>Ordine per l’AI</summary>
+          <textarea readonly id="prompt-<%= fase %>" rows="6"><%= @step.prompt(fase) %></textarea>
+          <button type="button" class="secondary" data-copy="prompt-<%= fase %>">Copia prompt</button>
+          <small>La copia non avvia alcun agente.</small>
+        </details>
+        <div class="document"><small class="path"><%= @step.path(fase).delete_prefix(Rails.root.to_s + '/') %></small><pre><%= @step.documento(fase) %></pre></div>
+        <details class="subpanel"><summary>Modifica documento</summary>
+          <%= form_with url: salva_path, local: true, data: { turbo: false } do |f| %>
+            <%= f.hidden_field :piano, value: @piano.nome %><%= f.hidden_field :step, value: @step.id %><%= f.hidden_field :fase, value: fase %>
+            <%= f.text_area :testo, value: @step.documento(fase), rows: 12 %><%= f.submit 'Salva documento' %>
+          <% end %>
+        </details>
+      <% end %>
+      <%= render partial: 'sessioni', locals: { fase: fase } %>
+    </div>
+  </details>
+<% end %>
+<% end %>
+</main>
+<script>
+document.getElementById('apri-bozza')?.addEventListener('click', () => document.getElementById('modal-bozza').showModal());
+document.getElementById('chiudi-bozza')?.addEventListener('click', () => document.getElementById('modal-bozza').close());
+document.querySelectorAll('details.fase').forEach(el => el.addEventListener('toggle', () => { if(el.open) document.querySelectorAll('details.fase[open]').forEach(other => { if(other !== el) other.open = false; }); }));
+document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {const t=document.getElementById(btn.dataset.copy);try {await navigator.clipboard.writeText(t.value);btn.textContent='Copiato';}catch(e){t.select();btn.textContent=document.execCommand('copy')?'Copiato':'Selezionato: copia manualmente';}}));
+const avvioPagina = Date.now();
+function aggiornaTimer() {
+  document.querySelectorAll('[data-secondi]').forEach(el => {
+    const sec = Number(el.dataset.secondi) + (el.dataset.attivo === 'true' ? Math.floor((Date.now()-avvioPagina)/1000) : 0);
+    el.textContent = Math.floor(sec/60)+' min '+(sec%60)+' s';
+  });
+}
+aggiornaTimer(); setInterval(aggiornaTimer, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Pacchetti e artefatti locali
+*.gem
+*.zip
+/releases/
+/pkg/
+/coverage/
+/tmp/
+/.bundle/
+/.env
+/.env.*
+!.env.example
+.DS_Store
+/docs_rails4b/sessioni.lock
