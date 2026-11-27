@@ -1,6 +1,6 @@
 versione: 1
 progetto:
-  - {id: bozze, numero: 0, titolo: Bozze}
+  - {id: progetti, numero: 0, titolo: Progetti}
   - {id: bozza, numero: 1, titolo: Bozza}
   - {id: prompt_piano, numero: 2, titolo: Prompt per il piano}
   - {id: piano_yaml, numero: 3, titolo: Piano YAML}

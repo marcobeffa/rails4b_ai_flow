@@ -13,6 +13,24 @@ class AvanzamentoTest < Minitest::Test
   end
   def teardown; FileUtils.remove_entry(@root); end
   def a; A.new(@root,'demo'); end
+  def test_progetto_derivato_dalla_bozza
+    nome = P.crea_bozza(@root, 'Titolo progetto', 'Descrizione')
+    assert_equal 'Titolo progetto', A.new(@root,nome).titolo
+    assert_equal({bozza:nome,vista:'prompt'}, A.new(@root,nome).destinazione)
+    assert_equal 'progetti', A.new(@root,nome).percorso.first['id']
+    P.importa(@root,nome,@yaml)
+    assert_equal 'Titolo progetto', A.new(@root,nome).titolo
+    P.salva_bozza!(@root,nome,"# Titolo modificato\n\nDescrizione")
+    assert_equal 'Titolo modificato', A.new(@root,nome).titolo
+    assert File.file?(P.piano_path(@root,nome))
+    assert_equal 'yaml', A.new(@root,nome).destinazione[:vista]
+    key = P.elimina!(@root,nome,'bozza')
+    refute_includes P.bozze(@root), nome
+    refute File.exist?(P.piano_path(@root,nome))
+    P.recupera!(@root,key)
+    assert_equal 'Titolo modificato', A.new(@root,nome).titolo
+    assert File.file?(P.piano_path(@root,nome))
+  end
   def test_bozza_e_yaml
     assert_equal({bozza:'demo',vista:'prompt'}, a.destinazione)
     P.scrivi(P.piano_path(@root,'demo'), @yaml)

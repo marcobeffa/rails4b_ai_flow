@@ -17,7 +17,7 @@ module Rails4bAiFlow
       raise ArgumentError, 'Vista non valida' unless %w[bozza prompt yaml].include?(@vista)
       @avanzamenti = @bozze.to_h { |nome| [nome, Avanzamento.new(Piano.root,nome)] }
       if @bozza && params[:riprendi] == '1'
-        return redirect_to root_path(@avanzamenti.fetch(@bozza).destinazione)
+        return redirect_to root_path(@avanzamenti.fetch(@bozza) { raise ArgumentError, "Progetto inesistente" }.destinazione)
       end
       @prompt_bozza = Piano.prompt_bozza(Piano.root, @bozza) if @bozza
       @collegato = @bozza && File.file?(Piano.piano_path(Piano.root,@bozza))
@@ -124,7 +124,7 @@ module Rails4bAiFlow
       end
       dest = if op == 'elimina' && tipo == 'bozza' then root_path
         elsif File.file?(Piano.piano_path(Piano.root,nome)) && !(op == 'bozza') then root_path(piano:nome)
-        else root_path(bozza:nome) end
+        else root_path(bozza:nome,riprendi:1) end
       redirect_to dest, status: :see_other
     end
     def recupera

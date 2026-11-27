@@ -189,7 +189,7 @@ module Rails4bAiFlow
       end
     end
     def self.legacy(root)
-      Dir.glob(File.join(root, '*.yml')).reject { |p| File.basename(p) == 'prompts.yml' }
+      Dir.glob(File.join(root, '*.yml')).reject { |p| %w[prompts.yml metodo.yml].include?(File.basename(p)) }
     end
     def self.migra!(root)
       legacy(root).each do |old|

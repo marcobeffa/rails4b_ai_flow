@@ -6,6 +6,14 @@ Tutte le modifiche significative della Rails Engine sono registrate qui, dalla p
 
 - Nessuna modifica in attesa.
 
+## [0.7.1] — 2026-11-27
+
+- Dashboard Progetti derivata dalle bozze; creazione di un progetto tramite Markdown e titolo unico di visualizzazione.
+- Intestazione con avanzamento, tempo, prossima attività e ripresa del lavoro in tutte le fasi.
+- Breadcrumb Progetti → Bozza → Prompt YAML → Piano YAML → Pianificazione → Step → Fase.
+- Eliminazione progetto tramite la cascata esistente; nessun nuovo documento o migrazione.
+- Esclusione di metodo.yml dalla ricerca di piani legacy.
+
 ## [0.7.0] — 2026-11-27
 
 - Metodo teorico `metodo.yml` nella gemma e classe `Avanzamento` senza persistenza aggiuntiva.

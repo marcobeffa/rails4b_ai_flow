@@ -4,9 +4,15 @@ module Rails4bAiFlow
     attr_reader :nome, :piano, :errore, :metodo
     def initialize(root, nome)
       @nome = Piano.identificatore!(nome)
+      testo = File.read(Piano.bozza_path(root,nome))
+      @titolo = testo.lines.first.to_s.sub(/^#\s+/, '').strip
+      @titolo = nome if @titolo.empty?
       @metodo = YAML.safe_load(File.read(METODO), aliases: false)
       @piano, @errore = Piano.piano_per_operazione(root, nome)
       @presente = File.file?(Piano.piano_path(root,nome))
+    end
+    def titolo
+      @titolo
     end
     def fasi; metodo.fetch('step'); end
     def steps_totali; piano ? piano.steps.size : 0; end

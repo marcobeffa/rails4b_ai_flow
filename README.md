@@ -1,4 +1,4 @@
-# rails4b_ai_flow 0.7.0 — Engine locale Rails4Business
+# rails4b_ai_flow 0.7.1 — Engine locale Rails4Business
 
 Ruby >= 3.2 (Rails 8 richiede Ruby >= 3.2), Rails 8. Nessun database aggiuntivo. Installare da sorgente:
 
@@ -14,6 +14,10 @@ bin/rails server -b 127.0.0.1
 ```
 
 Aprire http://localhost:3000/rails4b_ai_flow. Solo ambiente development e richieste loopback. Non esporre il server tramite tunnel o proxy. Il generator aggiunge la route se manca e preserva i documenti esistenti.
+
+## Aggiornamento alla 0.7.1
+
+La dashboard Progetti deriva dalle bozze Markdown. Il titolo della bozza è il titolo visualizzato del progetto; il nome del file resta stabile. Nuovo progetto crea la bozza, senza file di stato aggiuntivi. Aprire un progetto riprende la sessione attiva o la prima fase incompleta. Il titolo e i contatori restano visibili nel progetto; Riprendi lavoro riporta alla fase calcolata. La percentuale misura le sette fasi per step, non il tempo né la preparazione del piano. Eliminare un progetto usa la cancellazione a cascata della bozza, con anteprima e cestino. Nessuna migrazione o generator necessario.
 
 ## Aggiornamento alla 0.6.2
 
