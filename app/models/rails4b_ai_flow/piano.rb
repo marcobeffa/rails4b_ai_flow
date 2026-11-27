@@ -235,14 +235,16 @@ module Rails4bAiFlow
       proposta = self.class.leggi_yaml(YAML.dump({'titolo'=>titolo, 'descrizione'=>descrizione, 'steps'=>elenco}))
       precedenti = dati['steps'].to_h { |s| [s['id'], s] }
       raise ArgumentError, 'Elimina gli step separatamente' unless (precedenti.keys - proposta['steps'].map { |s| s['id'] }).empty?
-      cambiato = dati['descrizione'] != descrizione || precedenti.keys != proposta['steps'].map { |s| s['id'] }
+      nuovi_ids = proposta['steps'].map { |s| s['id'] }
+      primo_cambio = precedenti.keys.each_index.find { |i| precedenti.keys[i] != nuovi_ids[i] }
+      primo_cambio = 0 if dati['descrizione'] != descrizione
       dati['titolo'] = titolo; dati['descrizione'] = descrizione
-      dati['steps'] = proposta['steps'].map do |s|
+      dati['steps'] = proposta['steps'].each_with_index.map do |s, indice|
         old = precedenti[s['id']]
         if old
           diverso = old['descrizione'] != s['descrizione'] || old['titolo'] != s['titolo']
           old.merge!(s.slice('titolo','descrizione','stima_minuti'))
-          Step.new(self, old).invalida!('pianificazione') if cambiato || diverso
+          Step.new(self, old).invalida!('pianificazione') if diverso || (primo_cambio && indice >= primo_cambio)
           old
         else
           s.merge('stato'=>{}, 'impronte'=>{}, 'lavorazione'=>{}, 'sessioni'=>[], 'tempo_precedente_minuti'=>0, 'tempo_impiegato'=>0, 'storico_approvazioni'=>[])

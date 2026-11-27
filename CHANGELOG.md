@@ -6,6 +6,14 @@ Tutte le modifiche significative della Rails Engine sono registrate qui, dalla p
 
 - Nessuna modifica in attesa.
 
+## [0.7.0] — 2026-11-27
+
+- Metodo teorico `metodo.yml` nella gemma e classe `Avanzamento` senza persistenza aggiuntiva.
+- Schermate distinte Bozza, Prompt, Piano YAML e Pianificazione; numerazione 0–10 e breadcrumb persistente.
+- Ripresa dalla lista delle bozze: sessione attiva o prima fase incompleta, con rilevamento dei piani non ancora approvati.
+- Contatori calcolati dai file e dalle approvazioni YAML; aggiunta di step in coda senza invalidare gli step precedenti.
+- Blocco della conferma di documenti assenti o vuoti; mantenute le protezioni di eliminazione e recupero.
+
 ## [0.6.2] — 2026-11-27
 
 - Eliminazione e recupero: annullamento degli spostamenti in caso di errori I/O gestibili; conferma legata a elemento, operazione, payload e contenuto dei file.

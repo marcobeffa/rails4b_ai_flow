@@ -1,4 +1,4 @@
-# rails4b_ai_flow 0.6.2 — Engine locale Rails4Business
+# rails4b_ai_flow 0.7.0 — Engine locale Rails4Business
 
 Ruby >= 3.2 (Rails 8 richiede Ruby >= 3.2), Rails 8. Nessun database aggiuntivo. Installare da sorgente:
 
@@ -145,3 +145,7 @@ end
 ```
 
 Per lo sviluppo locale resta disponibile `path: "../rails4b_ai_flow"`. Per ogni nuova versione aggiornare gemspec e changelog, eseguire i test, verificare il diff e creare commit e tag soltanto dopo approvazione umana. GitHub permette di scaricare i sorgenti di ogni tag senza conservare ZIP nel repository. I documenti `docs_rails4b/` dell'applicazione ospitante rimangono separati dalla gemma; non cancellarli durante gli aggiornamenti. Eventuali documenti di sviluppo della gemma stessa possono essere versionati dopo verifica dei contenuti.
+
+## Avanzamento 0.7.0
+
+Aggiorna con `bundle update rails4b_ai_flow` e riavvia Rails. Nessun generator o migrazione necessaria. Conserva `docs_rails4b/`. Il metodo teorico è in `lib/rails4b_ai_flow/templates/metodo.yml`; il prompt è generato dinamicamente. La lista delle bozze apre la sessione attiva, oppure la prima fase incompleta del primo step incompleto. Bozza, Prompt e Piano YAML sono schermate distinte. Le sette fasi per step (inclusa pianificazione) mantengono le chiavi YAML precedenti; commit e push restano una fase con conferma manuale. I contatori non sono salvati in un nuovo file. I documenti generati da template non implicano approvazione. Le modifiche strutturali vanno effettuate tramite l'interfaccia per invalidare coerentemente le approvazioni; il codice Git e il deploy non vengono verificati automaticamente.

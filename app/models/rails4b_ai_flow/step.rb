@@ -117,6 +117,7 @@ module Rails4bAiFlow
       raise ArgumentError, 'Termina prima la sessione di un’altra fase' if sessione_aperta && !sessione_aperta(fase)
       raise ArgumentError, 'Verifica prima la bozza modificata' unless piano.bozza_coerente?
       return if ok?(fase)
+      raise ArgumentError, 'Documento mancante o vuoto' if fase != 'pianificazione' && (!File.file?(path(fase)) || documento(fase).strip.empty?)
       termina!(fase, note: note, ora: ora, esito: 'completata', salva: false) if sessione_aperta(fase)
       invalida!(fase)
       dati['impronte'][fase] = impronta(fase) unless fase == 'pianificazione'

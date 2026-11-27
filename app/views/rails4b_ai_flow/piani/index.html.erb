@@ -13,10 +13,12 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
 <h1>Rails4Business <small> / Sviluppo</small>
 </h1><small>Locale · docs_rails4b</small>
 </header>
-<nav><%= link_to '0 · Bozze', root_path %>
-<% if @bozza %> › <%= link_to @bozza, root_path(bozza:@bozza) %><% end %>
-<% if @piano %> › <%= link_to '2 · '+@piano.dati['titolo'], root_path(piano:@piano.nome) %><% end %>
-<% if @step %> › <%= @step.id %> · <%= @step.dati['titolo'] %><% end %></nav>
+<nav aria-label="Percorso"><%= link_to '0 · Bozze', root_path %>
+<% if @bozza %> › <%= link_to '1 · '+@testo_bozza.lines.first.to_s.sub(/^# /,'').strip, root_path(bozza:@bozza,vista:'bozza') %><% end %>
+<% if @bozza && (@vista != 'bozza' || @piano) %> › <%= link_to '2 · Prompt', root_path(bozza:@bozza,vista:'prompt') %><% end %>
+<% if @bozza && (@vista == 'yaml' || @piano) %> › <%= link_to '3 · Piano YAML', root_path(bozza:@bozza,vista:'yaml') %><% end %>
+<% if @piano %> › <%= link_to '4 · Pianificazione', root_path(piano:@piano.nome) %><% end %>
+<% if @step %> › <%= link_to "#{@step.id} · #{@step.dati['titolo']}", root_path(piano:@piano.nome,step:@step.id) %><% end %></nav>
 <% if !@bozza %>
 <details open class="fase"><summary><span class="num">0</span> Bozze</summary><div class="phase-body">
 <% @errori.each do |errore| %><p><%= errore %></p><% end %>
@@ -24,19 +26,33 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
 <div class="actions"><button type="button" id="apri-bozza">Nuova bozza</button></div>
 <dialog id="modal-bozza"><h2>Nuova bozza</h2><%= form_with url: bozza_path, local:true do |f| %><label>Titolo <%= f.text_field :titolo, required:true %></label><label>Descrizione <%= f.text_area :descrizione, required:true, rows:6 %></label><%= f.submit 'Salva bozza' %> <button type="button" class="secondary" id="chiudi-bozza">Annulla</button><% end %></dialog>
 <table><thead><tr><th>Bozza</th><th>Piano</th><th>Azioni</th></tr></thead><tbody>
-<% @bozze.each do |nome| %><% p = @piani.find { |x| x.nome == nome } %><tr><td><%= link_to(File.read(Rails4bAiFlow::Piano.bozza_path(Rails4bAiFlow::Piano.root,nome)).lines.first.to_s.sub(/^# /,''), root_path(bozza:nome)) %></td><td><% if p %><progress max="100" value="<%= p.percentuale %>"></progress><small><%= p.percentuale %>%</small><% else %><small>Da trasformare</small><% end %></td><td><%= link_to 'Elimina', impatto_path(nome:nome,tipo:'bozza',operazione:'elimina'), class:'delete-link' %></td></tr><% end %></tbody></table></div></details>
+<% @bozze.each do |nome| %><% p = @piani.find { |x| x.nome == nome } %><tr><td><%= link_to(File.read(Rails4bAiFlow::Piano.bozza_path(Rails4bAiFlow::Piano.root,nome)).lines.first.to_s.sub(/^# /,''), root_path(bozza:nome,riprendi:1)) %><br><small><%= @avanzamenti.fetch(nome).prossimo %></small></td><td><% if p %><progress max="100" value="<%= p.percentuale %>"></progress><small><%= p.percentuale %>% · <%= @avanzamenti.fetch(nome).steps_completati %>/<%= p.steps.size %> step</small><% else %><small>Da trasformare</small><% end %></td><td><%= link_to 'Elimina', impatto_path(nome:nome,tipo:'bozza',operazione:'elimina'), class:'delete-link' %></td></tr><% end %></tbody></table></div></details>
 <details><summary>Cestino (<%= @cestino.size %>)</summary><% @cestino.each do |key,m| %><p><%= m['tipo'] %> · <%= m['nome'] %> <%= m['id'] %></p><%= button_to 'Recupera', recupera_path(chiave:key), class:'secondary' %><% end %></details>
 <% elsif !@piano %>
-<details open class="fase"><summary><span class="num">1</span> Piano</summary><div class="phase-body">
+<% if @vista == 'bozza' %>
+<details open class="fase"><summary><span class="num">1</span> Bozza</summary><div class="phase-body">
 <div class="actions"><%= link_to 'Elimina bozza', impatto_path(nome:@bozza,tipo:'bozza',operazione:'elimina'), class:'delete-link' %></div>
 <pre><%= @testo_bozza %></pre><details class="subpanel"><summary>Modifica bozza</summary><%= form_with url: impatto_path(nome:@bozza,tipo:'bozza',operazione:'bozza'),local:true do |f| %><%= f.text_area :testo,value:@testo_bozza,rows:8 %><%= f.submit 'Analizza e salva' %><% end %></details>
 <label>Percorso relativo<input id="percorso-bozza" readonly value="docs_rails4b/bozze/<%= @bozza %>.md"></label><button type="button" class="secondary" data-copy="percorso-bozza">Copia percorso</button>
-<details class="subpanel"><summary>Prompt per trasformare la bozza in YAML</summary><textarea id="prompt-bozza" readonly rows="8"><%= @prompt_bozza %></textarea><button type="button" data-copy="prompt-bozza">Copia prompt</button></details>
-<% if @collegato %><% p = @piani.find { |x| x.nome == @bozza } %><% if !p %><p>Il piano YAML non è valido. Correggilo in VS Code oppure spostalo nel cestino.</p><%= link_to 'Elimina piano non valido', impatto_path(nome:@bozza,tipo:'piano',operazione:'elimina'), class:'delete-link' %><% elsif p.dati['bozza_impronta'] %><%= link_to 'Apri piano', root_path(piano:@bozza) %><% else %><%= button_to 'Carica piano YAML generato', importa_path(bozza:@bozza) %><% end %><% else %>
-<%= form_with url: importa_path(bozza:@bozza), multipart:true,local:true do |f| %><%= f.file_field :file,accept:'.yml',required:true %> <%= f.submit 'Carica piano YAML' %><% end %><%= link_to 'Aggiorna dopo il lavoro AI', root_path(bozza:@bozza) %><% end %>
+<p><%= link_to 'Prosegui al prompt →', root_path(bozza:@bozza,vista:'prompt') %></p>
 </div></details>
+<% elsif @vista == 'prompt' %>
+<details open class="fase"><summary><span class="num">2</span> Prompt per il piano</summary><div class="phase-body">
+<p>Incolla questo ordine in VS Code. Nessuna AI viene avviata automaticamente.</p>
+<textarea id="prompt-bozza" readonly rows="10"><%= @prompt_bozza %></textarea><div class="actions"><button type="button" data-copy="prompt-bozza">Copia prompt</button><%= link_to 'Passa al piano YAML →', root_path(bozza:@bozza,vista:'yaml') %></div>
+</div></details>
+<% else %>
+<details open class="fase"><summary><span class="num">3</span> Piano YAML</summary><div class="phase-body">
+<% candidato = @piani.find { |x| x.nome == @bozza } %>
+<% if candidato %><h2><%= candidato.dati['titolo'] %></h2><p><%= candidato.dati['descrizione'] %></p><pre><%= YAML.dump(candidato.dati.slice('titolo','descrizione').merge('steps'=>candidato.dati['steps'].map { |s| s.slice('id','titolo','descrizione','stima_minuti') })) %></pre>
+<% if candidato.dati['bozza_impronta'] && !candidato.bozza_coerente? %><p>La bozza è cambiata. Verifica prima la coerenza.</p><%= button_to 'Riconferma coerenza', impatto_path(nome:@bozza,tipo:'piano',operazione:'riconferma') %><% end %><% end %>
+<% if @collegato %><% p = @piani.find { |x| x.nome == @bozza } %><% if !p %><p>Il piano YAML non è valido. Correggilo in VS Code oppure spostalo nel cestino.</p><%= link_to 'Elimina piano non valido', impatto_path(nome:@bozza,tipo:'piano',operazione:'elimina'), class:'delete-link' %><% elsif p.dati['bozza_impronta'] %><%= link_to 'Apri piano', root_path(piano:@bozza) %><% else %><%= button_to 'Approva piano YAML generato', importa_path(bozza:@bozza) %><% end %><% else %>
+<%= form_with url: importa_path(bozza:@bozza), multipart:true,local:true do |f| %><%= f.file_field :file,accept:'.yml',required:true %> <%= f.submit 'Carica e approva piano YAML' %><% end %><% end %><p><%= link_to 'Aggiorna dopo il lavoro AI', root_path(bozza:@bozza,vista:'yaml') %></p>
+</div></details>
+<% end %>
 <% elsif !@step %>
-<details open class="fase"><summary><span class="num">2</span> Pianificazione</summary><div class="phase-body"><h2><%= @piano.dati['titolo'] %></h2><p><%= @piano.dati['descrizione'] %></p><progress max="100" value="<%= @piano.percentuale %>"></progress><small><%= @piano.percentuale %>% · <%= @piano.minuti_totali %> min</small>
+<details open class="fase"><summary><span class="num">4</span> Pianificazione</summary><div class="phase-body"><h2><%= @piano.dati['titolo'] %></h2><p><%= @piano.dati['descrizione'] %></p><progress max="100" value="<%= @piano.percentuale %>"></progress><small><%= @piano.percentuale %>% · <%= @avanzamenti.fetch(@piano.nome).steps_completati %>/<%= @piano.steps.size %> step · <%= @piano.minuti_totali %> min</small>
+<p><%= link_to 'Riprendi sviluppo →', root_path(bozza:@piano.nome,riprendi:1) %></p>
 <% unless @piano.bozza_coerente? %><p>La bozza è cambiata. Verifica la coerenza del piano.</p><%= button_to 'Riconferma coerenza', impatto_path(nome:@piano.nome,tipo:'piano',operazione:'riconferma') %><% end %>
 <div class="actions"><%= button_to 'Genera documenti mancanti', genera_path(piano:@piano.nome),class:'secondary' %><%= link_to 'Elimina piano', impatto_path(nome:@piano.nome,tipo:'piano',operazione:'elimina'),class:'delete-link' %></div>
 <table><thead><tr><th>Step</th><th>Fasi</th><th>Tempo</th><th></th></tr></thead><tbody><% @piano.steps.each do |s| %><tr><td><%= link_to "#{s.id} · #{s.dati['titolo']}", root_path(piano:@piano.nome,step:s.id) %><br><small><%= s.dati['descrizione'] %></small></td><td><progress max="7" value="<%= s.completate %>"></progress><small><%= s.completate %>/7</small></td><td><progress max="<%= [s.dati['stima_minuti'],1].max %>" value="<%= s.minuti_totali %>"></progress><small><%= s.minuti_totali %>/<%= s.dati['stima_minuti'] %> min</small></td><td><%= link_to 'Elimina', impatto_path(nome:@piano.nome,tipo:'step',id:s.id,operazione:'elimina'),class:'delete-link' %></td></tr><% end %></tbody></table>
@@ -49,7 +65,7 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
   <progress max="7" value="<%= @step.completate %>"></progress>
   <div class="spread"><small><%= @step.completate %>/7 fasi</small><small><%= @step.minuti_totali %> min totali</small></div>
 </section>
-<% labels = {'pianificazione'=>['Pianificazione','Chat esterna · ChatGPT High'], 'progettazione'=>['Progettazione','VS Code · Claude Opus / Codex Astra'], 'approvazione'=>['Approvazione','Tu + chat esterne'], 'implementazione'=>['Implementazione','VS Code · Codex Sol / Claude Sonnet'], 'revisione'=>['Revisione','VS Code · Claude Sonnet / Astra'], 'commit_push'=>['Commit e push','Tu + Git'], 'deploy'=>['Deploy','Tu + Kamal']} %>
+<% labels = @avanzamenti.fetch(@piano.nome).fasi.to_h { |f| [f['id'],[f['titolo'],f['ambiente']]] } %>
 <% if @step.completate > 0 %>
 <nav class="phase-crumb" aria-label="Fasi completate">
   <% labels.each do |fase, label| %>
@@ -64,7 +80,7 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
   <% next if @step.ok?(fase) && @fase != fase %>
   <% pronta = i == 0 || @step.ok?(Rails4bAiFlow::Piano::FASI[i-1]) %>
   <details class="fase" name="fasi" <%= 'open' if @fase == fase %>>
-    <summary><span class="num"><%= i+2 %></span><span class="phase-title"><%= label[0] %></span><small class="phase-state"><%= @step.ok?(fase) ? 'OK' : @step.sessione_aperta(fase) ? 'In corso' : !pronta ? 'In attesa' : @step.sessioni(fase).any? ? 'In pausa' : 'Da iniziare' %></small></summary>
+    <summary><span class="num"><%= i+4 %></span><span class="phase-title"><%= label[0] %></span><small class="phase-state"><%= @step.ok?(fase) ? 'OK' : @step.sessione_aperta(fase) ? 'In corso' : !pronta ? 'In attesa' : @step.sessioni(fase).any? ? 'In pausa' : 'Da iniziare' %></small></summary>
     <div class="phase-body">
       <p class="muted"><%= label[1] %></p>
       <% if fase == 'pianificazione' %>
@@ -76,7 +92,7 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
           <button type="button" class="secondary" data-copy="prompt-<%= fase %>">Copia prompt</button>
           <small>La copia non avvia alcun agente.</small>
         </details>
-        <div class="document"><small class="path"><%= @step.path(fase).delete_prefix(Rails.root.to_s + '/') %></small><pre><%= @step.documento(fase) %></pre></div>
+        <div class="document"><small class="path"><%= @step.path(fase).delete_prefix(Rails.root.to_s + '/') %></small><pre><%= @step.documento(fase) %></pre><% unless File.file?(@step.path(fase)) %><p>Documento mancante: genera i documenti dal piano oppure salva il contenuto.</p><% end %></div>
         <details class="subpanel"><summary>Modifica documento</summary>
           <%= form_with url: salva_path, local: true, data: { turbo: false } do |f| %>
             <%= f.hidden_field :piano, value: @piano.nome %><%= f.hidden_field :step, value: @step.id %><%= f.hidden_field :fase, value: fase %>

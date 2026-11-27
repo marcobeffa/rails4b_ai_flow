@@ -13,12 +13,18 @@ module Rails4bAiFlow
       @cestino = Piano.cestino(Piano.root)
       @bozze = Piano.bozze(Piano.root)
       @bozza = params[:bozza].presence || params[:piano].presence
+      @vista = params[:vista].presence || 'bozza'
+      raise ArgumentError, 'Vista non valida' unless %w[bozza prompt yaml].include?(@vista)
+      @avanzamenti = @bozze.to_h { |nome| [nome, Avanzamento.new(Piano.root,nome)] }
+      if @bozza && params[:riprendi] == '1'
+        return redirect_to root_path(@avanzamenti.fetch(@bozza).destinazione)
+      end
       @prompt_bozza = Piano.prompt_bozza(Piano.root, @bozza) if @bozza
       @collegato = @bozza && File.file?(Piano.piano_path(Piano.root,@bozza))
       @testo_bozza = File.read(Piano.bozza_path(Piano.root,@bozza)) if @bozza
       @piano = Piano.new(Piano.root, params[:piano]) if params[:piano].present?
       if @piano && !@piano.dati['bozza_impronta']
-        return redirect_to root_path(bozza:@piano.nome)
+        return redirect_to root_path(bozza:@piano.nome,vista: 'yaml')
       end
       @step = @piano.step(params[:step]) if @piano && params[:step].present?
       @fase = params[:fase].presence
@@ -29,7 +35,7 @@ module Rails4bAiFlow
     end
     def bozza
       nome = Piano.crea_bozza(Piano.root, params[:titolo], params[:descrizione])
-      redirect_to root_path(bozza: nome), status: :see_other
+      redirect_to root_path(bozza: nome, vista: 'prompt'), status: :see_other
     end
     def importa
       nome = Piano.identificatore!(params[:bozza])
@@ -62,7 +68,7 @@ module Rails4bAiFlow
       fase = params[:fase]
       step.conferma!(fase, note: params[:note].to_s)
       prossimo = Piano::FASI[Piano::FASI.index(fase)+1]
-      redirect_to root_path(piano: piano.nome, step: step.id, fase: prossimo), status: :see_other
+      redirect_to root_path(prossimo ? {piano: piano.nome, step: step.id, fase: prossimo} : Avanzamento.new(Piano.root,piano.nome).destinazione), status: :see_other
     end
     def stato
       piano, step = selezione

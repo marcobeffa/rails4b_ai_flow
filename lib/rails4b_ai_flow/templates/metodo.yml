@@ -1,0 +1,14 @@
+versione: 1
+progetto:
+  - {id: bozze, numero: 0, titolo: Bozze}
+  - {id: bozza, numero: 1, titolo: Bozza}
+  - {id: prompt_piano, numero: 2, titolo: Prompt per il piano}
+  - {id: piano_yaml, numero: 3, titolo: Piano YAML}
+step:
+  - {id: pianificazione, numero: 4, titolo: Pianificazione, ambiente: Chat esterna · ChatGPT High}
+  - {id: progettazione, numero: 5, titolo: Progettazione, ambiente: VS Code · Claude Opus / Codex Astra, documento: progettazione.md}
+  - {id: approvazione, numero: 6, titolo: Approvazione, ambiente: Tu + chat esterne, documento: approvazione.md}
+  - {id: implementazione, numero: 7, titolo: Implementazione, ambiente: VS Code · Codex Sol / Claude Sonnet, documento: implementazione.md}
+  - {id: revisione, numero: 8, titolo: Revisione, ambiente: VS Code · Claude Sonnet / Astra, documento: revisione.yml}
+  - {id: commit_push, numero: 9, titolo: Commit e push, ambiente: Tu + Git, documento: commit_push.md}
+  - {id: deploy, numero: 10, titolo: Deploy, ambiente: Tu + Kamal, documento: deploy.md}

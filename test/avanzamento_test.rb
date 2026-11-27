@@ -1,0 +1,58 @@
+require 'minitest/autorun'
+require 'tmpdir'
+require_relative '../app/models/rails4b_ai_flow/piano'
+require_relative '../app/models/rails4b_ai_flow/step'
+require_relative '../app/models/rails4b_ai_flow/avanzamento'
+class AvanzamentoTest < Minitest::Test
+  P = Rails4bAiFlow::Piano
+  A = Rails4bAiFlow::Avanzamento
+  def setup
+    @root = Dir.mktmpdir
+    P.scrivi(P.bozza_path(@root,'demo'),'# Demo')
+    @yaml = "titolo: Demo\nsteps:\n  - id: '01'\n    titolo: Uno\n"
+  end
+  def teardown; FileUtils.remove_entry(@root); end
+  def a; A.new(@root,'demo'); end
+  def test_bozza_e_yaml
+    assert_equal({bozza:'demo',vista:'prompt'}, a.destinazione)
+    P.scrivi(P.piano_path(@root,'demo'), @yaml)
+    assert_equal({bozza:'demo',vista:'yaml'}, a.destinazione)
+    P.scrivi(P.piano_path(@root,'demo'), '[')
+    assert a.errore
+    assert_equal 'Piano YAML da verificare', a.prossimo
+  end
+  def test_percorso_e_documenti
+    p = P.importa(@root,'demo',@yaml); s = p.step('01')
+    assert_equal P::FASI, a.fasi.map { |f| f['id'] }
+    assert_equal 7, a.fasi_totali
+    assert_equal 0, a.percentuale
+    assert_equal 'pianificazione', a.destinazione[:fase]
+    s.conferma!('pianificazione'); s.conferma!('progettazione')
+    assert_equal 'approvazione', a.destinazione[:fase]
+    assert_equal 2, a.fasi_completate
+    File.unlink(s.path('progettazione'))
+    assert_equal 'progettazione', a.destinazione[:fase]
+    assert_raises(ArgumentError) { s.conferma!('progettazione') }
+    refute a.percorso.find { |f| f['id']=='progettazione' }['file_presente']
+  end
+  def test_aggiunta_e_cascata
+    p = P.importa(@root,'demo',@yaml); s = p.step('01')
+    P::FASI.each { |f| s.conferma!(f) }
+    assert_equal 100, a.percentuale
+    assert_equal({piano:'demo'}, a.destinazione)
+    p.modifica!(titolo:'Demo',descrizione:nil,elenco:[{'id'=>'01','titolo'=>'Uno'},{'id'=>'02','titolo'=>'Due'}])
+    assert_equal 14, a.fasi_totali
+    assert_equal 1, a.steps_completati
+    assert_equal 50, a.percentuale
+    assert_equal '02', a.destinazione[:step]
+    p.step('02').avvia!('pianificazione')
+    assert_equal 'pianificazione', a.destinazione[:fase]
+    p.step('02').termina!('pianificazione')
+    key = P.elimina!(@root,'demo','step','02')
+    assert_equal 100, a.percentuale
+    P.recupera!(@root,key)
+    assert_equal 50, a.percentuale
+    P.elimina!(@root,'demo','piano')
+    assert_equal 'prompt', a.destinazione[:vista]
+  end
+end
