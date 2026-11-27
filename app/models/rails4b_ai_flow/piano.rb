@@ -88,6 +88,10 @@ module Rails4bAiFlow
         s['lavorazione'] ||= {}
         raise ArgumentError, 'Lavorazione non valida' unless s['lavorazione'].is_a?(Hash)
         raise ArgumentError, 'Stato non valido' unless s['stato'].is_a?(Hash) && s['impronte'].is_a?(Hash)
+        %w[stima_minuti tempo_impiegato tempo_precedente_minuti].each do |k|
+          v = s[k]
+          raise ArgumentError, "#{k} non valido" unless v.nil? || v.is_a?(Integer) || (v.is_a?(Float) && v.finite?) || (v.is_a?(String) && v.match?(/\A-?\d+\z/))
+        end
         s['stima_minuti'] = [s['stima_minuti'].to_i, 0].max
         s['tempo_impiegato'] = [s['tempo_impiegato'].to_i, 0].max
         s['tempo_precedente_minuti'] = [s.fetch('tempo_precedente_minuti', s['sessioni'].nil? ? s['tempo_impiegato'] : 0).to_i, 0].max
@@ -253,44 +257,86 @@ module Rails4bAiFlow
       steps.each { |s| s.invalida!('pianificazione') }
       salva!
     end
-    def self.impatto(root, nome, tipo, id = nil)
-      draft = bozza_path(root,nome)
-      p = File.file?(piano_path(root,nome)) ? new(root,nome) : nil
-      ss = p ? (tipo == 'step' ? [p.step(id)] : p.steps) : []
-      paths = []
-      paths << draft if File.file?(draft)
-      if p
-        paths << p.path
-        paths.concat(Dir.glob(File.join(percorso(root,'piani',nome),'**','*'), File::FNM_DOTMATCH).select { |x| File.file?(x) && !File.symlink?(x) })
-      end
-      # Fingerprint includes the exact YAML and document bytes, not changing timer totals.
-      token = Digest::SHA256.hexdigest(paths.sort.map { |x| [x, Digest::SHA256.file(x).hexdigest].join(':') }.join("\n"))
-      {'step'=>ss.size,'completati'=>ss.count { |s| s.completate == FASI.size }, 'sessioni'=>ss.sum { |s| s.sessioni.size }, 'attive'=>ss.count { |s| s.sessione_aperta }, 'minuti'=>ss.sum(&:minuti_totali), 'documenti'=>paths.count { |x| x != draft && (!p || x != p.path) && (tipo != 'step' || x.start_with?(File.join(root,'piani',nome,id) + '/')) }, 'approvazioni'=>ss.sum(&:completate), 'commit_registrati'=>ss.count { |s| s.dati['stato']['commit_push'] == true }, 'token'=>token}
+    def self.piano_per_operazione(root,nome)
+      path = piano_path(root,nome)
+      return [nil,nil] unless File.file?(path)
+      [new(root,nome),nil]
+    rescue ArgumentError, Psych::Exception => e
+      [nil,e.message]
     end
-    def self.elimina!(root,nome,tipo,id=nil)
+    def self.impatto(root, nome, tipo, id = nil, operazione: 'elimina', payload: '')
       raise ArgumentError, 'Tipo non valido' unless %w[bozza piano step].include?(tipo)
-      p = File.file?(piano_path(root,nome)) ? new(root,nome) : nil
-      raise ArgumentError, 'Piano inesistente' if !p && tipo != 'bozza'
+      id = tipo == 'step' ? identificatore!(id) : nil
+      draft = bozza_path(root,nome)
+      plan = piano_path(root,nome)
+      source = percorso(root,'piani',nome)
+      p, errore = piano_per_operazione(root,nome)
+      raise ArgumentError, "Piano non valido: #{errore}" if errore && (tipo == 'step' || operazione != 'elimina')
+      raise ArgumentError, 'Bozza inesistente' if tipo == 'bozza' && !File.file?(draft)
+      raise ArgumentError, 'Piano inesistente' if tipo != 'bozza' && !File.file?(plan)
+      ss = p ? (tipo == 'step' ? [p.step(id)] : p.steps) : []
+      paths = [draft,plan].select { |x| File.file?(x) }
+      if File.directory?(source)
+        paths.concat(Dir.glob(File.join(source,'**','*'), File::FNM_DOTMATCH).reject { |x| %w[. ..].include?(File.basename(x)) })
+      end
+      impronte = paths.sort.map do |x|
+        [x, File.symlink?(x) ? "link:#{File.readlink(x)}" : File.file?(x) ? Digest::SHA256.file(x).hexdigest : File.lstat(x).ftype]
+      end
+      token = Digest::SHA256.hexdigest(Marshal.dump([nome,tipo,id,operazione,payload,impronte]))
+      docs = paths.count { |x| x != draft && x != plan && (File.file?(x) || File.symlink?(x)) && (tipo != 'step' || x.start_with?(File.join(source,id) + '/')) }
+      result = {'step'=>ss.size,'completati'=>ss.count { |s| s.completate == FASI.size }, 'sessioni'=>ss.sum { |s| s.sessioni.size }, 'attive'=>(p ? p.steps.count { |s| s.sessione_aperta } : 0), 'minuti'=>ss.sum(&:minuti_totali), 'documenti'=>docs, 'approvazioni'=>ss.sum(&:completate), 'commit_registrati'=>ss.count { |s| s.dati['stato']['commit_push'] == true }, 'token'=>token}
+      if errore
+        %w[step completati sessioni attive minuti approvazioni commit_registrati].each { |k| result[k] = nil }
+        result['piano_non_valido'] = errore
+      end
+      result
+    end
+    def self.elimina!(root,nome,tipo,id=nil, consenti_non_valido: false)
+      raise ArgumentError, 'Tipo non valido' unless %w[bozza piano step].include?(tipo)
+      id = tipo == 'step' ? identificatore!(id) : nil
+      plan = piano_path(root,nome)
+      p, errore = piano_per_operazione(root,nome)
+      raise ArgumentError, 'Piano inesistente' if !File.file?(plan) && tipo != 'bozza'
+      raise ArgumentError, 'Piano non valido: serve conferma specifica' if errore && (!consenti_non_valido || tipo == 'step')
       p&.verifica_sessioni!
       raise ArgumentError, 'Bozza inesistente' if tipo == 'bozza' && !File.file?(bozza_path(root,nome))
       key = Time.now.strftime('%Y%m%d%H%M%S') + '_' + SecureRandom.hex(5)
       dir = percorso(root,'cestino',key)
-      FileUtils.mkdir_p(dir)
+      # Validate all sources before moving anything; roll back on ordinary I/O errors.
+      source = percorso(root,'piani',nome)
+      s = tipo == 'step' ? p.step(id) : nil
+      source = percorso(root,'piani',nome,id) if s
+      raise ArgumentError, 'Cartella documenti non valida' if File.exist?(source) && !File.directory?(source)
+      draft = bozza_path(root,nome)
       meta = {'nome'=>nome,'tipo'=>tipo,'id'=>id}
-      if tipo == 'step'
-        s = p.step(id); meta['step'] = s.dati; meta['posizione'] = p.dati['steps'].index(s.dati)
-        source = percorso(root,'piani',nome,id)
-        File.rename(source, File.join(dir,'documenti')) if File.directory?(source)
-        p.dati['steps'].delete(s.dati); p.steps.each { |x| x.invalida!('pianificazione') }; p.salva!
-      else
-        if p
-          File.rename(p.path,File.join(dir,'piano.yml'))
-          source = percorso(root,'piani',nome)
-          File.rename(source,File.join(dir,'documenti')) if File.directory?(source)
-        end
-        File.rename(bozza_path(root,nome),File.join(dir,'bozza.md')) if tipo == 'bozza'
+      if s
+        meta['step'] = s.dati; meta['posizione'] = p.dati['steps'].index(s.dati)
       end
-      scrivi(File.join(dir,'manifest.yml'), YAML.dump(meta))
+      original = File.binread(p.path) if s
+      moves = []
+      FileUtils.mkdir_p(dir)
+      begin
+        scrivi(File.join(dir,'manifest.yml'), YAML.dump(meta))
+        mover = lambda do |from,to|
+          File.rename(from,to)
+          moves << [from,to]
+        end
+        if s
+          mover.call(source, File.join(dir,'documenti')) if File.directory?(source)
+          p.dati['steps'].delete(s.dati)
+          p.steps.drop(meta['posizione']).each { |x| x.invalida!('pianificazione') }
+          p.salva!
+        else
+          mover.call(plan,File.join(dir,'piano.yml')) if File.file?(plan)
+          mover.call(source,File.join(dir,'documenti')) if File.directory?(source)
+          mover.call(draft,File.join(dir,'bozza.md')) if tipo == 'bozza'
+        end
+      rescue StandardError
+        moves.reverse_each { |from,to| File.rename(to,from) }
+        scrivi(p.path,original) if s && File.binread(p.path) != original
+        FileUtils.remove_entry(dir)
+        raise
+      end
       key
     end
     def self.cestino(root)
@@ -299,24 +345,53 @@ module Rails4bAiFlow
       end
     end
     def self.recupera!(root,key)
-      dir = percorso(root,'cestino',identificatore!(key)); m = YAML.safe_load(File.read(percorso(dir,'manifest.yml')),aliases:false)
+      dir = percorso(root,'cestino',identificatore!(key))
+      manifest = percorso(dir,'manifest.yml')
+      original_manifest = File.binread(manifest)
+      m = YAML.safe_load(original_manifest,aliases:false)
       nome = identificatore!(m.fetch('nome')); tipo = m.fetch('tipo')
-      if tipo == 'step'
-        p = new(root,nome); p.verifica_sessioni!; id = identificatore!(m.fetch('id'))
-        target = percorso(root,'piani',nome,id)
-        raise ArgumentError, 'Step già presente' if p.steps.any? { |s| s.id == id } || File.exist?(target)
-        File.rename(percorso(dir,'documenti'),target) if File.directory?(percorso(dir,'documenti'))
-        p.dati['steps'].insert([m['posizione'],p.steps.size].min,m.fetch('step')); p.steps.each { |x| x.invalida!('pianificazione') }; p.salva!; p.genera!
-      else
-        draft = bozza_path(root,nome); plan = piano_path(root,nome); target = percorso(root,'piani',nome)
-        raise ArgumentError, 'Destinazione già presente' if File.exist?(plan) || File.exist?(target) || (tipo == 'bozza' && File.exist?(draft))
-        raise ArgumentError, 'Ripristina prima la bozza' if tipo == 'piano' && !File.file?(draft)
-        FileUtils.mkdir_p(File.dirname(plan)); FileUtils.mkdir_p(File.dirname(draft))
-        File.rename(percorso(dir,'bozza.md'),draft) if File.file?(percorso(dir,'bozza.md'))
-        File.rename(percorso(dir,'piano.yml'),plan) if File.file?(percorso(dir,'piano.yml'))
-        File.rename(percorso(dir,'documenti'),target) if File.directory?(percorso(dir,'documenti'))
+      raise ArgumentError, 'Manifest non valido' unless %w[bozza piano step].include?(tipo)
+      allowed = %w[manifest.yml documenti]
+      allowed += %w[piano.yml bozza.md] unless tipo == 'step'
+      raise ArgumentError, 'Cestino con file imprevisti' unless (Dir.children(dir) - allowed).empty?
+      moves = []
+      p = nil
+      original = nil
+      mover = lambda do |from,to|
+        raise ArgumentError, 'Destinazione già presente' if File.exist?(to) || File.symlink?(to)
+        File.rename(from,to)
+        moves << [from,to]
       end
-      File.unlink(percorso(dir,'manifest.yml')); Dir.rmdir(dir)
+      begin
+        if tipo == 'step'
+          p = new(root,nome); p.verifica_sessioni!; id = identificatore!(m.fetch('id'))
+          target = percorso(root,'piani',nome,id)
+          raise ArgumentError, 'Step già presente' if p.steps.any? { |s| s.id == id } || File.exist?(target)
+          restored = leggi_yaml(YAML.dump({'titolo'=>'Recupero','steps'=>[m.fetch('step')]}))['steps'].first
+          raise ArgumentError, 'ID dello step non coerente' unless restored['id'] == id
+          posizione = [[Integer(m.fetch('posizione')),0].max,p.steps.size].min
+          original = File.binread(p.path)
+          FileUtils.mkdir_p(File.dirname(target))
+          mover.call(percorso(dir,'documenti'),target) if File.directory?(percorso(dir,'documenti'))
+          p.dati['steps'].insert(posizione,restored)
+          p.steps.drop(posizione).each { |x| x.invalida!('pianificazione') }
+          p.salva!
+        else
+          draft = bozza_path(root,nome); plan = piano_path(root,nome); target = percorso(root,'piani',nome)
+          raise ArgumentError, 'Destinazione già presente' if File.exist?(plan) || File.exist?(target) || (tipo == 'bozza' && File.exist?(draft))
+          raise ArgumentError, 'Ripristina prima la bozza' if tipo == 'piano' && !File.file?(draft)
+          FileUtils.mkdir_p(File.dirname(plan)); FileUtils.mkdir_p(File.dirname(draft))
+          mover.call(percorso(dir,'bozza.md'),draft) if File.file?(percorso(dir,'bozza.md'))
+          mover.call(percorso(dir,'piano.yml'),plan) if File.file?(percorso(dir,'piano.yml'))
+          mover.call(percorso(dir,'documenti'),target) if File.directory?(percorso(dir,'documenti'))
+        end
+        File.unlink(manifest); Dir.rmdir(dir)
+      rescue StandardError
+        moves.reverse_each { |from,to| File.rename(to,from) }
+        scrivi(p.path,original) if original && File.binread(p.path) != original
+        scrivi(manifest,original_manifest) unless File.exist?(manifest)
+        raise
+      end
     end
   end
 end

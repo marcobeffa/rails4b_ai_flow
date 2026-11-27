@@ -13,6 +13,20 @@ class StrutturaTest < Minitest::Test
     P.scrivi(P.bozza_path(@root,'demo'),'# Demo')
     P.importa(@root,'demo',@yaml)
   end
+  def test_eliminazione_bozza_senza_piano
+    path = P.bozza_path(@root, 'solo_bozza')
+    P.scrivi(path, '# Solo bozza')
+    impatto = P.impatto(@root, 'solo_bozza', 'bozza')
+    assert_equal 0, impatto['step']
+    assert_equal 0, impatto['attive']
+    assert File.file?(path), 'Analisi non deve eliminare'
+    key = P.elimina!(@root, 'solo_bozza', 'bozza')
+    refute File.exist?(path)
+    assert_equal 'bozza', P.cestino(@root).first.last['tipo']
+    P.recupera!(@root, key)
+    assert_equal '# Solo bozza', File.read(path)
+    assert_empty P.cestino(@root)
+  end
   def test_bozza_obbligatoria_e_cascata
     assert_raises(ArgumentError) { P.importa(@root,'demo',@yaml) }
     p = piano; s = p.step('01'); s.conferma!('pianificazione'); s.conferma!('progettazione')

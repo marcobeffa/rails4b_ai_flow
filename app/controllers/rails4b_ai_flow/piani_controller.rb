@@ -3,7 +3,7 @@ module Rails4bAiFlow
     protect_from_forgery with: :exception
     before_action :solo_locale
     around_action :blocco_scrittura, except: :index
-    rescue_from ArgumentError, Psych::Exception, KeyError, Errno::ENOENT do |e|
+    rescue_from ArgumentError, Psych::Exception, KeyError, SystemCallError do |e|
       render plain: e.message, status: :unprocessable_entity
     end
     def index
@@ -86,11 +86,11 @@ module Rails4bAiFlow
     end
     def impatto
       @nome = Piano.identificatore!(params[:nome]); @tipo = params[:tipo]; @id = params[:id]; @operazione = params[:operazione]
-      @impatto = Piano.impatto(Piano.root,@nome,@tipo,@id)
-      if @tipo == 'step' && File.file?(Piano.piano_path(Piano.root,@nome))
-        @impatto['attive'] = Piano.new(Piano.root,@nome).steps.count { |s| s.sessione_aperta }
-      end
+      raise ArgumentError, 'Operazione non valida' unless %w[elimina bozza modifica riconferma].include?(@operazione)
+      raise ArgumentError, 'Tipo non valido' unless %w[bozza piano step].include?(@tipo)
+      raise ArgumentError, 'Usa il modulo di modifica' if request.get? && @operazione != 'elimina'
       @payload = params[:testo].to_s
+      @impatto = Piano.impatto(Piano.root,@nome,@tipo,@id, operazione:@operazione, payload:@payload)
       if @operazione == 'modifica'
         proposta = Piano.leggi_yaml(@payload); p = Piano.new(Piano.root,@nome)
         @differenze = {'Nuovi step'=>proposta['steps'].map { |x| x['id'] } - p.steps.map(&:id), 'Ordine proposto'=>proposta['steps'].map { |x| x['id'] }}
@@ -101,12 +101,12 @@ module Rails4bAiFlow
     def struttura
       nome = Piano.identificatore!(params[:nome]); tipo = params[:tipo]; id = params[:id]; op = params[:operazione]
       raise ArgumentError, 'Conferma obbligatoria' unless params[:conferma] == '1'
-      imp = Piano.impatto(Piano.root,nome,tipo,id)
+      imp = Piano.impatto(Piano.root,nome,tipo,id, operazione:op, payload:params[:testo].to_s)
       raise ArgumentError, 'Dati cambiati: ripeti l’analisi' unless imp['token'] == params[:token]
-      raise ArgumentError, 'Concludi prima le sessioni attive' if imp['attive'] > 0
+      raise ArgumentError, 'Concludi prima le sessioni attive' if imp['attive'].to_i > 0
       case op
       when 'elimina'
-        Piano.elimina!(Piano.root,nome,tipo,id)
+        Piano.elimina!(Piano.root,nome,tipo,id, consenti_non_valido: params[:conferma_non_valido] == '1')
       when 'bozza'
         Piano.salva_bozza!(Piano.root,nome,params[:testo].to_s)
       when 'modifica'

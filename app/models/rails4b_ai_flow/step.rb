@@ -10,7 +10,7 @@ module Rails4bAiFlow
     def impronta(fase); Digest::SHA256.hexdigest(documento(fase)); end
     def ok?(fase)
       idx = Piano::FASI.index(fase)
-      return false unless idx
+      return false unless idx && piano.bozza_coerente?
       Piano::FASI.take(idx+1).all? do |f|
         dati['stato'][f] == true && (f == 'pianificazione' || (File.file?(path(f)) && dati['impronte'][f] == impronta(f)))
       end

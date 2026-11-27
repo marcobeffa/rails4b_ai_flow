@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name = 'rails4b_ai_flow'
-  s.version = '0.6.0'
+  s.version = '0.6.2'
   s.summary = 'Workspace locale di sviluppo supervisionato'
   s.authors = ['Rails4Business']
   s.files = Dir['{app,config,lib,test}/**/*', 'README.md', 'CHANGELOG.md']

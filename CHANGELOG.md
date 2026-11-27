@@ -6,6 +6,20 @@ Tutte le modifiche significative della Rails Engine sono registrate qui, dalla p
 
 - Nessuna modifica in attesa.
 
+## [0.6.2] — 2026-11-27
+
+- Eliminazione e recupero: annullamento degli spostamenti in caso di errori I/O gestibili; conferma legata a elemento, operazione, payload e contenuto dei file.
+- Piani YAML non validi: analisi con valori non verificabili e conferma aggiuntiva per il cestino, preservando il file originale.
+- Eliminazione e recupero step: conservazione delle approvazioni degli step precedenti, rivalutazione degli step interessati e successivi.
+- Avanzamento non valido quando la bozza cambia; controllo delle sessioni aperte nell'intero piano.
+- Test di regressione per cascata, recupero, conflitti, token e simulazione di errori filesystem.
+
+## [0.6.1] — 2026-11-27
+
+- Eliminazione di bozze, piani e step: link GET per la sola analisi, conferma POST esplicita con CSRF e Turbo disabilitato.
+- Azione Elimina bozza disponibile anche dalla bozza selezionata.
+- Test aggiuntivo per bozze senza piano e controllo dei template.
+
 ## [0.6.0] — 2026-11-27
 
 - Flusso 0–8: bozze separate, trasformazione e caricamento piano, navigazione progressiva.
