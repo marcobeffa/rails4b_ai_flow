@@ -5,7 +5,7 @@ module Rails4bAiFlow
     def initialize(piano, dati); @piano, @dati = piano, dati; end
     def id; dati['id']; end
     def cartella; id; end
-    def path(fase); Piano.percorso(piano.root, piano.nome, cartella, DOCUMENTI.fetch(fase)); end
+    def path(fase); Piano.percorso(piano.root, 'piani', piano.nome, cartella, DOCUMENTI.fetch(fase)); end
     def documento(fase); File.exist?(path(fase)) ? File.read(path(fase)) : ''; end
     def impronta(fase); Digest::SHA256.hexdigest(documento(fase)); end
     def ok?(fase)
@@ -33,7 +33,7 @@ module Rails4bAiFlow
       path_config = File.expand_path('../../../lib/rails4b_ai_flow/templates/prompts.yml', __dir__) unless File.file?(path_config)
       prompts = YAML.safe_load(File.read(path_config), aliases: false)
       testo = prompts.fetch(fase)
-      "Piano: docs_rails4b/#{piano.nome}.yml\nStep: #{id} — #{dati['titolo']}\nDocumento: docs_rails4b/#{piano.nome}/#{id}/#{DOCUMENTI.fetch(fase)}\n\nLeggi docs_rails4b/protocollo.md.\n#{testo}\nNon modificare stati o impronte di approvazione. Al termine fermati e attendi la supervisione umana."
+      "Piano: docs_rails4b/piani/#{piano.nome}.yml\nStep: #{id} — #{dati['titolo']}\nDocumento: docs_rails4b/piani/#{piano.nome}/#{id}/#{DOCUMENTI.fetch(fase)}\n\nLeggi docs_rails4b/protocollo.md.\n#{testo}\nNon modificare stati o impronte di approvazione. Al termine fermati e attendi la supervisione umana."
     end
     def genera!
       DOCUMENTI.each do |fase, file|
@@ -51,7 +51,12 @@ module Rails4bAiFlow
       end
     end
     def invalida!(fase)
-      Piano::FASI.drop(Piano::FASI.index(fase)).each { |f| dati['stato'][f] = false; dati['impronte'].delete(f); dati['lavorazione'].delete(f) }
+      Piano::FASI.drop(Piano::FASI.index(fase)).each do |f|
+        if dati['stato'][f] == true
+          (dati['storico_approvazioni'] ||= []) << {'fase'=>f,'impronta'=>dati['impronte'][f],'revocata_il'=>Time.now.iso8601}
+        end
+        dati['stato'][f] = false; dati['impronte'].delete(f); dati['lavorazione'].delete(f)
+      end
     end
     def salva_documento!(fase, testo)
       raise ArgumentError, 'Documento troppo grande' if testo.bytesize > 1_000_000
@@ -76,6 +81,7 @@ module Rails4bAiFlow
     end
     def avvia!(fase, modello: '', ora: Time.now)
       i = Piano::FASI.index(fase) || raise(ArgumentError, 'Fase inesistente')
+      raise ArgumentError, 'Verifica prima la bozza modificata' unless piano.bozza_coerente?
       raise ArgumentError, 'Fase già approvata' if ok?(fase)
       raise ArgumentError, 'Conferma prima le fasi precedenti' if i > 0 && !ok?(Piano::FASI[i-1])
       altri = Piano.elenco(piano.root).reject { |p| p.nome == piano.nome }
@@ -109,6 +115,7 @@ module Rails4bAiFlow
       i = Piano::FASI.index(fase) || raise(ArgumentError, 'Fase inesistente')
       raise ArgumentError, 'Conferma prima le fasi precedenti' if i > 0 && !ok?(Piano::FASI[i-1])
       raise ArgumentError, 'Termina prima la sessione di un’altra fase' if sessione_aperta && !sessione_aperta(fase)
+      raise ArgumentError, 'Verifica prima la bozza modificata' unless piano.bozza_coerente?
       return if ok?(fase)
       termina!(fase, note: note, ora: ora, esito: 'completata', salva: false) if sessione_aperta(fase)
       invalida!(fase)

@@ -6,6 +6,11 @@ module Rails4bAiFlow
     def installa
       empty_directory 'docs_rails4b'
       empty_directory 'docs_rails4b/bozze'
+      empty_directory 'docs_rails4b/piani'
+      empty_directory 'docs_rails4b/cestino'
+      require_relative '../../../../app/models/rails4b_ai_flow/piano'
+      require_relative '../../../../app/models/rails4b_ai_flow/step'
+      Piano.con_blocco(File.join(destination_root, 'docs_rails4b')) { Piano.migra!(File.join(destination_root, 'docs_rails4b')) }
       create_file 'docs_rails4b/.gitkeep', '' unless File.exist?(File.join(destination_root, 'docs_rails4b/.gitkeep'))
       templates = File.expand_path('../../../rails4b_ai_flow/templates', __dir__)
       %w[protocollo.md prompts.yml].each do |name|

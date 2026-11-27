@@ -8,10 +8,18 @@ module Rails4bAiFlow
     end
     def index
       @piani = Piano.elenco
+      @legacy = Piano.legacy(Piano.root)
+      @errori = Piano.errori_piani(Piano.root)
+      @cestino = Piano.cestino(Piano.root)
       @bozze = Piano.bozze(Piano.root)
-      @bozza = params[:bozza].presence
+      @bozza = params[:bozza].presence || params[:piano].presence
       @prompt_bozza = Piano.prompt_bozza(Piano.root, @bozza) if @bozza
+      @collegato = @bozza && File.file?(Piano.piano_path(Piano.root,@bozza))
+      @testo_bozza = File.read(Piano.bozza_path(Piano.root,@bozza)) if @bozza
       @piano = Piano.new(Piano.root, params[:piano]) if params[:piano].present?
+      if @piano && !@piano.dati['bozza_impronta']
+        return redirect_to root_path(bozza:@piano.nome)
+      end
       @step = @piano.step(params[:step]) if @piano && params[:step].present?
       @fase = params[:fase].presence
       unless Piano::FASI.include?(@fase)
@@ -24,9 +32,20 @@ module Rails4bAiFlow
       redirect_to root_path(bozza: nome), status: :see_other
     end
     def importa
-      file = params[:file] || raise(ArgumentError, 'Seleziona un YAML')
-      raise ArgumentError, 'Estensione non valida' unless File.extname(file.original_filename) == '.yml'
-      piano = Piano.importa(Piano.root, File.basename(file.original_filename, '.yml'), file.read(1_000_001))
+      nome = Piano.identificatore!(params[:bozza])
+      file = params[:file]
+      if file
+        raise ArgumentError, 'Estensione non valida' unless File.extname(file.original_filename) == '.yml'
+        piano = Piano.importa(Piano.root, nome, file.read(1_000_001))
+      else
+        raise ArgumentError, 'Bozza obbligatoria' unless File.file?(Piano.bozza_path(Piano.root,nome))
+        piano = Piano.new(Piano.root,nome)
+        raise ArgumentError, 'Piano già collegato' if piano.dati['bozza_impronta']
+        piano.dati['steps'].each { |s| s.merge!('stato'=>{},'impronte'=>{},'lavorazione'=>{},'sessioni'=>[],'tempo_precedente_minuti'=>0,'tempo_impiegato'=>0,'storico_approvazioni'=>[]) }
+        piano.dati['bozza'] = 'bozze/'+nome+'.md'
+        piano.dati['bozza_impronta'] = Digest::SHA256.file(Piano.bozza_path(Piano.root,nome)).hexdigest
+        piano.salva!; piano.genera!
+      end
       redirect_to root_path(piano: piano.nome), status: :see_other
     end
     def genera
@@ -61,12 +80,56 @@ module Rails4bAiFlow
       end
       redirect_to root_path(piano: piano.nome, step: step.id, fase: fase), status: :see_other
     end
+    def migra
+      Piano.migra!(Piano.root)
+      redirect_to root_path, status: :see_other
+    end
+    def impatto
+      @nome = Piano.identificatore!(params[:nome]); @tipo = params[:tipo]; @id = params[:id]; @operazione = params[:operazione]
+      @impatto = Piano.impatto(Piano.root,@nome,@tipo,@id)
+      if @tipo == 'step' && File.file?(Piano.piano_path(Piano.root,@nome))
+        @impatto['attive'] = Piano.new(Piano.root,@nome).steps.count { |s| s.sessione_aperta }
+      end
+      @payload = params[:testo].to_s
+      if @operazione == 'modifica'
+        proposta = Piano.leggi_yaml(@payload); p = Piano.new(Piano.root,@nome)
+        @differenze = {'Nuovi step'=>proposta['steps'].map { |x| x['id'] } - p.steps.map(&:id), 'Ordine proposto'=>proposta['steps'].map { |x| x['id'] }}
+        raise ArgumentError, 'Elimina gli step separatamente' unless (p.steps.map(&:id) - proposta['steps'].map { |x| x['id'] }).empty?
+      end
+      render :impatto, layout: false
+    end
+    def struttura
+      nome = Piano.identificatore!(params[:nome]); tipo = params[:tipo]; id = params[:id]; op = params[:operazione]
+      raise ArgumentError, 'Conferma obbligatoria' unless params[:conferma] == '1'
+      imp = Piano.impatto(Piano.root,nome,tipo,id)
+      raise ArgumentError, 'Dati cambiati: ripeti l’analisi' unless imp['token'] == params[:token]
+      raise ArgumentError, 'Concludi prima le sessioni attive' if imp['attive'] > 0
+      case op
+      when 'elimina'
+        Piano.elimina!(Piano.root,nome,tipo,id)
+      when 'bozza'
+        Piano.salva_bozza!(Piano.root,nome,params[:testo].to_s)
+      when 'modifica'
+        p = Piano.new(Piano.root,nome); d = Piano.leggi_yaml(params[:testo].to_s)
+        p.modifica!(titolo:d['titolo'],descrizione:d['descrizione'],elenco:d['steps'])
+      when 'riconferma'
+        Piano.new(Piano.root,nome).riconferma_bozza!
+      else raise ArgumentError, 'Operazione non valida'
+      end
+      dest = if op == 'elimina' && tipo == 'bozza' then root_path
+        elsif File.file?(Piano.piano_path(Piano.root,nome)) && !(op == 'bozza') then root_path(piano:nome)
+        else root_path(bozza:nome) end
+      redirect_to dest, status: :see_other
+    end
+    def recupera
+      Piano.recupera!(Piano.root,params[:chiave]); redirect_to root_path, status: :see_other
+    end
     private
     def blocco_scrittura(&block)
       Piano.con_blocco(Piano.root, &block)
     end
     def selezione
-      piano = Piano.new(Piano.root, params[:piano]); [piano, piano.step(params[:step])]
+      piano = Piano.new(Piano.root, params[:piano]); raise ArgumentError, 'Carica prima il piano dalla bozza' unless piano.dati['bozza_impronta']; [piano, piano.step(params[:step])]
     end
     def solo_locale
       head :forbidden unless Rails.env.development? && %w[127.0.0.1 ::1].include?(request.remote_ip) && %w[127.0.0.1 ::1].include?(request.get_header('REMOTE_ADDR'))

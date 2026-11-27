@@ -1,5 +1,6 @@
 Rails4bAiFlow::Engine.routes.draw do
   root 'piani#index'
+  %w[migra impatto struttura recupera].each { |azione| post azione, to: "piani##{azione}", as: azione }
   post 'bozza', to: 'piani#bozza', as: :bozza
   post 'importa', to: 'piani#importa', as: :importa
   post 'salva', to: 'piani#salva', as: :salva

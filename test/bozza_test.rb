@@ -10,7 +10,7 @@ class BozzaTest < Minitest::Test
       assert_includes File.read(File.join(root, 'bozze', nome+'.md')), 'Descrizione'
       assert_equal [nome], p.bozze(root)
       assert_empty p.elenco(root)
-      assert_includes p.prompt_bozza(root,nome), "docs_rails4b/#{nome}.yml"
+      assert_includes p.prompt_bozza(root,nome), "docs_rails4b/piani/#{nome}.yml"
       assert_includes p.prompt_bozza(root,nome), "docs_rails4b/bozze/#{nome}.md"
       refute_equal nome,p.crea_bozza(root,'Gestione attività','Seconda')
       assert_raises(ArgumentError){p.crea_bozza(root,'','x')}

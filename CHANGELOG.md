@@ -6,6 +6,15 @@ Tutte le modifiche significative della Rails Engine sono registrate qui, dalla p
 
 - Nessuna modifica in attesa.
 
+## [0.6.0] — 2026-11-27
+
+- Flusso 0–8: bozze separate, trasformazione e caricamento piano, navigazione progressiva.
+- Piani sotto `piani/`, bozze obbligatorie e migrazione esplicita dei dati precedenti.
+- Editor YAML strutturale per modifica, aggiunta e riordino step; ID stabili.
+- Analisi d'impatto, conferma con controllo impronta, eliminazione a cascata e recupero dal cestino.
+- Sessioni preservate, storico delle approvazioni invalidate e verifica coerenza bozza.
+- Test aggiuntivi su migrazione, sessioni, eliminazione e recupero; nessuna integrazione AI o esecuzione Git automatica.
+
 ## [0.5.0] — 2026-11-26
 
 - Namespace `Rails4bAiFlow`, generator `rails4b_ai_flow:install`, controller `PianiController` e route `/rails4b_ai_flow`.

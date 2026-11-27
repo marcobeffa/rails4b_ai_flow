@@ -5,6 +5,7 @@ require_relative '../app/models/rails4b_ai_flow/step'
 class PianoTest < Minitest::Test
   def test_ciclo
     Dir.mktmpdir do |dir|
+      Rails4bAiFlow::Piano.scrivi(Rails4bAiFlow::Piano.bozza_path(dir,'demo'), '# Demo')
       p = Rails4bAiFlow::Piano.importa(dir, 'demo', "titolo: Demo\nsteps:\n  - id: '01'\n    titolo: Base\n")
       s = p.step('01')
       assert File.file?(s.path('progettazione'))
@@ -22,9 +23,10 @@ class PianoTest < Minitest::Test
   end
   def test_prompt_e_stati
     Dir.mktmpdir do |dir|
+      Rails4bAiFlow::Piano.scrivi(Rails4bAiFlow::Piano.bozza_path(dir,'demo'), '# Demo')
       p = Rails4bAiFlow::Piano.importa(dir, 'demo', "titolo: Demo\nsteps:\n  - id: '01'\n    titolo: Base\n")
       s = p.step('01')
-      assert_includes s.prompt('progettazione'), 'docs_rails4b/demo/01/progettazione.md'
+      assert_includes s.prompt('progettazione'), 'docs_rails4b/piani/demo/01/progettazione.md'
       assert_includes s.prompt('progettazione'), 'Non modificare il codice applicativo'
       s.aggiorna_stato!('progettazione', 'in_lavorazione')
       assert_equal 'in_lavorazione', s.stato('progettazione')
@@ -68,7 +70,9 @@ class SessioniTest < Minitest::Test
   def test_sessioni_persistenti_e_approvazione
     Dir.mktmpdir do |dir|
       yaml = "titolo: Demo\nsteps:\n  - id: '01'\n    titolo: Base\n  - id: '02'\n    titolo: Altro\n"
+      Rails4bAiFlow::Piano.scrivi(Rails4bAiFlow::Piano.bozza_path(dir,'demo'), '# Demo')
       p = Rails4bAiFlow::Piano.importa(dir, 'demo', yaml)
+      Rails4bAiFlow::Piano.scrivi(Rails4bAiFlow::Piano.bozza_path(dir,'altro'), '# Altro')
       Rails4bAiFlow::Piano.importa(dir, 'altro', yaml)
       t = Time.iso8601('2026-01-01T09:00:00+01:00')
       s = p.step('01')
@@ -98,6 +102,7 @@ class SessioniTest < Minitest::Test
   def test_vecchio_piano
     Dir.mktmpdir do |dir|
       File.write(File.join(dir,'vecchio.yml'), "titolo: Vecchio\nsteps:\n  - id: '01'\n    titolo: Base\n    tempo_impiegato: 25\n")
+      Rails4bAiFlow::Piano.migra!(dir)
       p = Rails4bAiFlow::Piano.new(dir,'vecchio')
       assert_equal 25, p.step('01').minuti_totali
       p.salva!

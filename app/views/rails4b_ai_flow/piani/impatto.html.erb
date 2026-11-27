@@ -1,0 +1,11 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><%= csrf_meta_tags %><title>Analisi conseguenze</title><style>body{font:16px system-ui;max-width:680px;margin:40px auto;padding:20px}dt{font-weight:bold}dd{margin:0 0 12px}button,input[type=submit]{padding:10px}</style></head><body>
+<h1>Analisi prima di procedere</h1><p><%= @operazione %> · <%= @nome %> · <%= @tipo %> <%= @id %></p>
+<dl><% @impatto.except('token').each do |k,v| %><dt><%= k %></dt><dd><%= v %></dd><% end %></dl>
+<% if @differenze %><dl><% @differenze.each do |k,v| %><dt><%= k %></dt><dd><%= v.join(", ") %></dd><% end %></dl><% end %>
+<p>Le modifiche strutturali possono richiedere nuove approvazioni. Le eliminazioni spostano i documenti nel cestino. Il codice, i commit e i deploy non vengono annullati.</p>
+<% if @impatto['attive'] > 0 %><p>Concludi prima le sessioni attive.</p><% else %>
+<%= form_with url: struttura_path, local:true do |f| %>
+<% {nome:@nome,tipo:@tipo,id:@id,operazione:@operazione,token:@impatto['token'],testo:@payload}.each do |k,v| %><%= f.hidden_field k,value:v %><% end %>
+<label><input type="checkbox" name="conferma" value="1" required> Ho verificato le conseguenze.</label><p><%= f.submit 'Conferma operazione' %></p>
+<% end %><% end %>
+<%= link_to 'Annulla', root_path(bozza:@nome) %></body></html>
