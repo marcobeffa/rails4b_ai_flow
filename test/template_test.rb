@@ -77,6 +77,95 @@ class TemplateTest < Minitest::Test
     refute_includes template, '<table><thead><tr><th>Step</th><th>Fasi</th><th>Tempo</th>'
   end
 
+  def test_apri_step_usa_la_destinazione_del_progetto_collegato
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, "root_path(s.destinazione)"
+  end
+
+  def test_step_chiede_se_essere_implementato_o_trasformato_in_progetto
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+    modalita = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/_modalita_step.html.erb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, "titolo_modalita = @step.modalita ? 'Modalità di lavoro' : 'Scelta modalità'"
+    assert_includes template, 'data-crumb="a <%= titolo_modalita %>"'
+    assert_includes template, "render 'modalita_step'"
+    assert_includes modalita, 'Implementazione diretta'
+    assert_includes modalita, '<h3>Progetto</h3>'
+    assert_includes modalita, 'Apri e controlla il progetto nella fase b.'
+    assert_includes modalita, "modalita_path(piano:piano_modalita.nome, step:step_modalita.id, modalita:'implementazione'"
+  end
+
+  def test_scelta_scala_le_lettere_delle_fasi_dello_step
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, 'data-crumb="a <%= titolo_modalita %>"'
+    assert_includes template, 'data-crumb="b Progetto collegato"'
+    assert_includes template, 'data-crumb="b Implementazione"'
+    assert_includes template, 'data-crumb="c Revisione"'
+    assert_includes template, 'data-crumb="d Verifica"'
+    assert_includes template, "'commit_push'=>['e','Commit e push']"
+    assert_includes template, "'deploy'=>['f','Deploy']"
+    assert_includes template, 'data-crumb="g Concluso"'
+    assert_includes template, "'commit_push'=>['c','Commit e push']"
+    assert_includes template, "'deploy'=>['d','Deploy']"
+    assert_includes template, 'data-crumb="e Concluso"'
+  end
+
+  def test_fasi_hanno_anchor_e_breadcrumb_sticky_cliccabile
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+
+    %w[fase-a-scelta fase-b-implementazione fase-c-revisione fase-d-verifica].each do |id|
+      assert_includes template, %(id="#{id}")
+    end
+    assert_includes template, '<a class="crumb-fase" data-crumb-fase hidden></a>'
+    assert_includes template, "window.location.hash.startsWith('#fase-')"
+    assert_includes template, "breadcrumbSticky?.classList.toggle('is-sticky'"
+    assert_includes template, '.breadcrumb-sticky.is-sticky'
+  end
+
+  def test_scelta_progetto_puo_tornare_all_implementazione
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/_modalita_step.html.erb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, 'Elimina progetto e passa a implementazione'
+    assert_includes template, "f.hidden_field :modalita, value:'implementazione'"
+    assert_includes template, 'Sposta nel cestino il progetto collegato e gli eventuali discendenti.'
+    assert_includes template, "return window.confirm('Eliminare il progetto collegato e gli eventuali discendenti?"
+  end
+
+  def test_panoramica_mostra_il_workflow_dello_step_delegato
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, '<% elsif s.progetto? %>'
+    assert_includes template, 'class="delegated-step-flow"'
+    assert_includes template, "anchor:'fase-a-scelta'"
+    assert_includes template, "'commit_push'=>['c','Commit e push']"
+    assert_includes template, "ritorno:'piano'"
+    assert_includes template, '<span class="num">e</span><span class="phase-title">Concluso</span>'
+    assert_includes template, "root_path(bozza:s.nome_progetto_collegato, vista:'yaml')"
+  end
+
+  def test_azione_dello_step_rispecchia_la_modalita
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+    modalita = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/_modalita_step.html.erb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, '<% if !s.modalita %>'
+    assert_includes template, "render 'modalita_step', step:s"
+    assert_includes modalita, "button_to 'Scegli implementazione'"
+    assert_includes modalita, "button_to 'Passa a progetto'"
+    assert_includes template, '<% elsif s.progetto? %>'
+    assert_includes template, '<span class="phase-title">Implementazione</span>'
+    refute_includes template, "else 'Apri step →'"
+  end
+
+  def test_rilascio_globale_compare_solo_dopo_tutti_gli_step
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+    controller = File.read(File.expand_path('../app/controllers/rails4b_ai_flow/piani_controller.rb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, '<% if @piano.steps.all?(&:completato?) %>'
+    assert_includes controller, "raise ArgumentError, 'Completa prima tutti gli step'"
+  end
+
   def test_show_step_include_la_timeline_con_link_diretti
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
 
@@ -95,13 +184,15 @@ class TemplateTest < Minitest::Test
     refute_includes template, '<span class="num"><%= i+4 %></span>'
   end
 
-  def test_breadcrumb_precede_la_testata_ed_e_presente_una_sola_volta
+  def test_gerarchia_e_nel_titolo_e_percorso_operativo_separato
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
 
-    assert_equal 1, template.scan('class="breadcrumb" aria-label="Percorso"').size
-    assert_operator template.index('class="breadcrumb" aria-label="Percorso"'), :<, template.index('<section class="project-head">')
+    assert_equal 1, template.scan('class="project-lineage" aria-label="Gerarchia progetti"').size
+    assert_equal 1, template.scan('class="breadcrumb" aria-label="Percorso operativo"').size
+    assert_operator template.index('<section class="project-head'), :<, template.index('class="project-lineage"')
+    assert_operator template.index('class="project-lineage"'), :<, template.index('class="breadcrumb" aria-label="Percorso operativo"')
     assert_includes template, '<header class="topbar">'
-    assert_includes template, '.breadcrumb{flex-wrap:nowrap;overflow-x:auto'
+    assert_includes template, '.project-lineage{display:flex;flex-wrap:nowrap'
   end
 
   def test_stato_locale_e_avvisi_sono_nel_footer
@@ -124,7 +215,7 @@ class TemplateTest < Minitest::Test
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
 
     assert_includes template, "document.querySelector('.breadcrumb')"
-    assert_includes template, 'breadcrumb.scrollLeft = breadcrumb.scrollWidth'
+    assert_includes template, 'breadcrumb.scrollLeft = Math.max'
   end
 
   def test_stepper_e_titolo_numerato_condividono_la_card_dello_step
@@ -142,10 +233,20 @@ class TemplateTest < Minitest::Test
   def test_testata_progetto_collega_ai_progetti_e_raccoglie_la_descrizione
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
 
-    assert_includes template, "link_to '← Progetti', root_path"
-    assert_includes template, '<span class="project-title-separator">|</span>'
+    assert_includes template, "link_to 'Progetti', root_path"
+    assert_includes template, '@gerarchia_progetti.each do |antenato|'
+    assert_includes template, "truncate(antenato['titolo'], length: 28, omission: '…')"
+    assert_includes template, "title:antenato['titolo']"
     assert_includes template, 'class="project-description-toggle"'
-    assert_equal 1, template.scan('simple_format(descrizione_progetto)').size
+    assert_equal 1, template.scan('markdown(descrizione_progetto)').size
+  end
+
+  def test_antenati_visibili_sono_progetti_e_lo_step_rimane_nel_link
+    controller = File.read(File.expand_path('../app/controllers/rails4b_ai_flow/piani_controller.rb', __dir__), encoding: 'UTF-8')
+
+    assert_includes controller, "'titolo'=>avanzamento&.titolo || antenato['nome']"
+    assert_includes controller, 'anchor:"dettaglio-step-#{antenato[\'step\']}"'
+    refute_includes controller, "titolo_step ="
   end
 
   def test_stepper_centra_il_nodo_selezionato
@@ -185,13 +286,37 @@ class TemplateTest < Minitest::Test
     assert_includes template, '.project-overview-line{display:flex;align-items:center'
   end
 
-  def test_breadcrumb_parla_di_step_e_le_card_progetto_step_sono_unite
+  def test_percorso_operativo_sta_tra_card_progetto_e_card_step
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
 
-    assert_includes template, "link_to '3 · Step proposti'"
-    refute_includes template, "link_to '3 · Piano YAML'"
-    assert_includes template, "project-head<%= ' project-head-with-step' if @step %>"
-    assert_includes template, '<section class="step-head step-head-merged">'
-    assert_includes template, '.project-head-with-step{margin-bottom:0'
+    card_progetto = template.index('<section class="project-head">')
+    percorso = template.index('class="breadcrumb" aria-label="Percorso operativo"')
+    card_step = template.index('<section class="step-head">')
+    assert_operator card_progetto, :<, percorso
+    assert_operator percorso, :<, card_step
+    refute_includes template, 'project-head-with-step'
+    refute_includes template, 'step-head-merged'
+  end
+
+  def test_breadcrumb_della_bozza_mostra_il_passaggio_al_prompt
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+    riga_prompt = template.lines.find { |line| line.include?("link_to '2 Prompt'") }
+
+    refute_nil riga_prompt
+    refute_includes riga_prompt, "if @vista != 'bozza'"
+    assert_includes riga_prompt, "root_path({bozza:@bozza,vista:'prompt'}"
+  end
+
+  def test_breadcrumb_della_panoramica_indica_il_prossimo_passo
+    template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+
+    assert_includes template, 'data-overview-step-crumb'
+    assert_includes template, 'data-overview-next-crumb'
+    assert_includes template, 'data-next-phase-id="<%= prossimo_id %>"'
+    assert_includes template, "'b Implementazione'"
+    assert_includes template, "'b Progetto collegato'"
+    assert_includes template, 'nextCrumb.textContent = `Prossimo: ${dettaglio.dataset.nextPhaseLabel} →`'
+    assert_includes template, "fase.open = true"
+    assert_includes template, "faseDaHash?.closest('[data-step-detail]')"
   end
 end

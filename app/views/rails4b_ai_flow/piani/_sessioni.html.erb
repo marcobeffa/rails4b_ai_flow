@@ -1,25 +1,25 @@
 <section class="sessioni">
-  <% aperta = @step.sessione_aperta(fase) %>
-  <% indice_fase = Rails4bAiFlow::Piano::FASI.index(fase) %>
-  <% pronta = indice_fase == 0 || @step.ok?(Rails4bAiFlow::Piano::FASI[indice_fase - 1]) %>
-  
-  <p><small>Tempo di lavoro · </small><strong data-secondi="<%= @step.secondi(fase).floor %>" data-attivo="<%= aperta ? 'true' : 'false' %>"><%= (@step.secondi(fase) / 60).floor %> min</strong> · <%= @step.sessioni(fase).size %> sessioni</p>
-  <% if @step.sessioni(fase).any? %>
+  <% step_sessioni = local_assigns[:step] || @step %>
+  <% piano_sessioni = local_assigns[:piano] || @piano %>
+  <% ritorno_sessioni = local_assigns[:ritorno] %>
+  <% aperta = step_sessioni.sessione_aperta %>
+  <p><small>Tempo di lavoro · </small><strong data-secondi="<%= step_sessioni.secondi.floor %>" data-attivo="<%= aperta ? 'true' : 'false' %>"><%= (step_sessioni.secondi / 60).floor %> min</strong> · <%= step_sessioni.sessioni.size %> sessioni</p>
+  <% if step_sessioni.sessioni.any? %>
   <details class="subpanel"><summary>Storico sessioni</summary><div class="table-wrap">
-    <table><thead><tr><th>Inizio</th><th>Fine</th><th>Durata</th><th>Risultato</th></tr></thead><tbody>
-      <% @step.sessioni(fase).each_with_index do |s, indice| %>
-        <tr><td><%= Time.iso8601(s['inizio']).localtime.strftime('%d/%m/%Y %H:%M:%S') %></td><td><%= s['fine'] ? Time.iso8601(s['fine']).localtime.strftime('%d/%m/%Y %H:%M:%S') : 'In corso' %></td><td><%= ((Time.iso8601(s['fine']) - Time.iso8601(s['inizio'])) / 60).round(1) if s['fine'] %> min</td><td><%= s['modello'] %><br><%= s['note'] %><br><small><%= s['esito'] %></small></td></tr>
+    <table><thead><tr><th>Inizio</th><th>Fine</th><th>Durata</th><th>Note</th></tr></thead><tbody>
+      <% step_sessioni.sessioni.each_with_index do |s, indice| %>
+        <tr><td><%= Time.iso8601(s['inizio']).localtime.strftime('%d/%m/%Y %H:%M:%S') %></td><td><%= s['fine'] ? Time.iso8601(s['fine']).localtime.strftime('%d/%m/%Y %H:%M:%S') : 'In corso' %></td><td><%= ((Time.iso8601(s['fine']) - Time.iso8601(s['inizio'])) / 60).round(1) if s['fine'] %> min</td><td><%= s['modello'] %><br><%= s['note'] %></td></tr>
         <% if s['fine'] %>
           <tr><td colspan="4"><details><summary>Correggi orari o nota</summary>
             <%= form_with url: sessione_path, local: true do |f| %>
-              <%= f.hidden_field :piano, value: @piano.nome %>
-              <%= f.hidden_field :step, value: @step.id %>
-              <%= f.hidden_field :fase, value: fase %>
+              <%= f.hidden_field :piano, value: piano_sessioni.nome %>
+              <%= f.hidden_field :step, value: step_sessioni.id %>
+              <%= f.hidden_field :ritorno, value: ritorno_sessioni if ritorno_sessioni %>
               <%= f.hidden_field :operazione, value: 'correggi' %>
               <%= f.hidden_field :indice, value: indice %>
               <label>Inizio ISO 8601 <%= f.text_field :inizio, value: s['inizio'], required: true %></label>
               <label>Fine ISO 8601 <%= f.text_field :fine, value: s['fine'], required: true %></label>
-              <label>Risultato <%= f.text_field :note, value: s['note'] %></label>
+              <label>Nota <%= f.text_field :note, value: s['note'] %></label>
               <%= f.submit 'Salva correzione' %>
             <% end %>
           </details></td></tr>
@@ -27,31 +27,18 @@
       <% end %>
     </tbody></table></div></details>
   <% end %>
-  <% if aperta %>
-    <%= form_with url: sessione_path, local: true do |f| %>
-      <%= f.hidden_field :piano, value: @piano.nome %>
-      <%= f.hidden_field :step, value: @step.id %>
-      <%= f.hidden_field :fase, value: fase %>
+  <%= form_with url: sessione_path, local: true do |f| %>
+    <%= f.hidden_field :piano, value: piano_sessioni.nome %>
+    <%= f.hidden_field :step, value: step_sessioni.id %>
+    <%= f.hidden_field :ritorno, value: ritorno_sessioni if ritorno_sessioni %>
+    <% if aperta %>
       <%= f.hidden_field :operazione, value: 'pausa' %>
       <label>Che cosa hai portato a termine? <%= f.text_area :note, rows: 2, style: 'min-height:70px' %></label>
-      <div class="actions"><%= f.submit 'Concludi per ora', class: 'secondary' %>
-      <%= f.submit 'Completato', formaction: conferma_path, disabled: !pronta %></div>
-    <% end %>
-  <% elsif !@step.ok?(fase) %>
-    <%= form_with url: sessione_path, local: true do |f| %>
-      <%= f.hidden_field :piano, value: @piano.nome %>
-      <%= f.hidden_field :step, value: @step.id %>
-      <%= f.hidden_field :fase, value: fase %>
+      <%= f.submit 'Ferma cronometro', class: 'secondary' %>
+    <% else %>
       <%= f.hidden_field :operazione, value: 'avvia' %>
       <details class="subpanel"><summary>Modello AI (facoltativo)</summary><%= f.text_field :modello, aria: { label: "Modello AI" } %></details>
-      <%= f.submit @step.sessioni(fase).empty? ? 'Inizia' : 'Riprendi', disabled: !pronta %>
+      <%= f.submit 'Avvia cronometro', class: 'secondary' %>
     <% end %>
-    <% if @step.sessioni(fase).any? %>
-      <%= button_to 'Completato', conferma_path(piano: @piano.nome, step: @step.id, fase: fase), disabled: !pronta %>
-    <% end %>
-  <% else %>
-    <p class="ok">OK — approvazione umana registrata.</p>
-    <%= button_to 'Riapri fase', stato_path(piano: @piano.nome, step: @step.id, fase: fase, stato: 'da_rivedere'), class: 'secondary' %>
   <% end %>
-  <% unless pronta %><small>Completa prima la fase precedente.</small><% end %>
 </section>

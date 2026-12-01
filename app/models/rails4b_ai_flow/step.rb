@@ -1,128 +1,177 @@
 module Rails4bAiFlow
+  # Uno step vive soltanto nel piano YAML: nessuna cartella e nessun documento.
+  # Stato manuale (da_fare → implementato → verificato), nota libera, eventuale
+  # progetto collegato in bozze/ quando lo step è troppo grande.
   class Step
-    DOCUMENTI = {'progettazione'=>'progettazione.md', 'approvazione'=>'approvazione.md', 'implementazione'=>'implementazione.md', 'revisione'=>'revisione.yml', 'commit_push'=>'commit_push.md', 'deploy'=>'deploy.md'}.freeze
+    STATI = %w[da_fare implementato verificato].freeze
+    MODALITA = %w[implementazione progetto].freeze
+    PROMPT = %w[implementazione revisione].freeze
     attr_reader :piano, :dati
     def initialize(piano, dati); @piano, @dati = piano, dati; end
     def id; dati['id']; end
-    def cartella; id; end
-    def path(fase); Piano.percorso(piano.root, 'piani', piano.nome, cartella, DOCUMENTI.fetch(fase)); end
-    def documento(fase); File.exist?(path(fase)) ? File.read(path(fase)) : ''; end
-    def impronta(fase); Digest::SHA256.hexdigest(documento(fase)); end
-    def ok?(fase)
-      idx = Piano::FASI.index(fase)
-      return false unless idx && piano.bozza_coerente?
-      Piano::FASI.take(idx+1).all? do |f|
-        dati['stato'][f] == true && (f == 'pianificazione' || (File.file?(path(f)) && dati['impronte'][f] == impronta(f)))
-      end
+    def stato; dati['stato']; end
+    def note; dati['note'].to_s; end
+    def progetto_collegato; dati['progetto_collegato']; end
+    def approvato?; dati['approvato'] == true; end
+    def implementato?; %w[implementato verificato].include?(stato); end
+    def verificato?; stato == 'verificato'; end
+    def modalita
+      return dati['modalita'] if MODALITA.include?(dati['modalita'])
+      return 'progetto' if progetto_collegato
+      return 'implementazione' if stato != 'da_fare' || sessioni.any? || rilascio?
+      nil
     end
-    def completate; Piano::FASI.count { |f| ok?(f) }; end
-    STATI = %w[da_fare in_lavorazione da_supervisionare da_rivedere].freeze
-    def stato(fase)
-      return 'OK' if ok?(fase)
-      return 'da_rivedere' if dati['stato'][fase] == true
-      dati['lavorazione'].fetch(fase, 'da_fare')
-    end
-    def aggiorna_stato!(fase, valore)
-      raise ArgumentError, 'Stato non valido' unless Piano::FASI.include?(fase) && STATI.include?(valore)
-      invalida!(fase) if dati['stato'][fase] == true
-      dati['lavorazione'][fase] = valore
+    def implementazione?; modalita == 'implementazione'; end
+    def progetto?; modalita == 'progetto'; end
+    def lavoro_avviato?; stato != 'da_fare' || sessioni.any? || rilascio?; end
+    def modalita_modificabile?; !implementazione? || !lavoro_avviato?; end
+    def scegli_modalita!(valore)
+      raise ArgumentError, 'Modalita step non valida' unless MODALITA.include?(valore)
+      raise ArgumentError, 'Modalita dello step gia scelta' if modalita && modalita != valore
+      dati['modalita'] = valore
       piano.salva!
     end
-    def prompt(fase)
-      path_config = Piano.percorso(piano.root, 'prompts.yml')
-      path_config = File.expand_path('../../../lib/rails4b_ai_flow/templates/prompts.yml', __dir__) unless File.file?(path_config)
-      prompts = YAML.safe_load(File.read(path_config), aliases: false)
-      testo = prompts.fetch(fase)
-      "Piano: docs_rails4b/piani/#{piano.nome}.yml\nStep: #{id} — #{dati['titolo']}\nDocumento: docs_rails4b/piani/#{piano.nome}/#{id}/#{DOCUMENTI.fetch(fase)}\n\nLeggi docs_rails4b/protocollo.md.\n#{testo}\nNon modificare stati o impronte di approvazione. Al termine fermati e attendi la supervisione umana."
+    # Rilascio facoltativo dello step (commit/push e deploy), attivato dall'utente.
+    def rilascio; dati['rilascio']; end
+    def rilascio?; rilascio.is_a?(Hash); end
+    def rilasciato?(fase); rilascio? && rilascio[fase] == true; end
+    def rilascio_da_fare?; rilascio? && !Piano::CHIUSURA.all? { |f| rilasciato?(f) }; end
+    # Completo: verificato e, se previsto, rilasciato.
+    def progetto_completato?
+      progetto? && nome_progetto_collegato && Avanzamento.new(piano.root, nome_progetto_collegato).stato == 'Completato'
+    rescue ArgumentError, Psych::Exception, SystemCallError
+      false
     end
-    def genera!
-      DOCUMENTI.each do |fase, file|
-        p = path(fase)
-        next if File.exist?(p)
-        body = case fase
-        when 'progettazione' then "# #{dati['titolo']}\n\n## Obiettivo\n#{dati['descrizione']}\n\n## Problema\n\n## Soluzione\n\n## Database, model, controller, viste\n\n## Criteri di accettazione\n"
-        when 'approvazione' then "# Approvazione\n\n## Decisioni\n\n## Punti da sistemare\n"
-        when 'implementazione' then "# Implementazione\n\n## Prompt\nLeggi progettazione.md e approvazione.md. Implementa solo lo step approvato. Esegui i test. Non fare commit o deploy.\n\n## Risultato\n"
-        when 'revisione' then "errori: []\naggiornamenti: []\ntest: []\n"
-        when 'commit_push' then "# Commit e push\n\n## Test e verifica\n\n## Branch e hash commit\n\n## Esito push\n"
-        else "# Deploy\n\n## Ambiente e autorizzazione\n\n## Esito e verifica\n"
-        end
-        Piano.scrivi(p, body)
+    def pronto_per_rilascio?; progetto? ? progetto_completato? : verificato?; end
+    def completato?; progetto? ? progetto_completato? && rilascio? && !rilascio_da_fare? : verificato? && !rilascio_da_fare?; end
+    def attiva_rilascio!
+      dati['rilascio'] ||= Piano::CHIUSURA.to_h { |f| [f, false] }
+      piano.salva!
+    end
+    def disattiva_rilascio!
+      raise ArgumentError, 'Riapri prima commit e deploy dello step' if Piano::CHIUSURA.any? { |f| rilasciato?(f) }
+      dati.delete('rilascio')
+      piano.salva!
+    end
+    def aggiorna_rilascio!(fase, valore)
+      raise ArgumentError, 'Rilascio non attivo per questo step' unless rilascio?
+      raise ArgumentError, 'Fase non valida' unless Piano::CHIUSURA.include?(fase)
+      valore = [true, '1', 'true'].include?(valore)
+      raise ArgumentError, progetto? ? 'Completa prima il progetto collegato' : 'Verifica prima lo step' if valore && !pronto_per_rilascio?
+      raise ArgumentError, 'Registra prima commit e push' if valore && fase == 'deploy' && !rilasciato?('commit_push')
+      rilascio[fase] = valore
+      rilascio['deploy'] = false if fase == 'commit_push' && !valore
+      piano.salva!
+    end
+    def prompt_rilascio(fase)
+      raise ArgumentError, 'Fase non valida' unless Piano::CHIUSURA.include?(fase)
+      Piano.compila_prompt(piano.root, "#{fase}_step",
+        'piano' => "docs_rails4b/piani/#{piano.nome}.yml", 'step' => id,
+        'titolo' => dati['titolo'].to_s, 'descrizione' => dati['descrizione'].to_s.strip)
+    end
+    def approva!
+      raise ArgumentError, 'Verifica prima la bozza modificata' unless piano.bozza_coerente?
+      dati['approvato'] = true
+      piano.salva!
+    end
+    def aggiorna!(stato:, note: nil)
+      raise ArgumentError, 'Questo step e stato trasformato in progetto' unless implementazione?
+      raise ArgumentError, 'Stato non valido' unless STATI.include?(stato)
+      raise ArgumentError, 'Approva prima lo step' if stato != 'da_fare' && !approvato?
+      raise ArgumentError, 'Riapri prima commit e deploy dello step' if stato != 'verificato' && Piano::CHIUSURA.any? { |f| rilasciato?(f) }
+      dati['stato'] = stato
+      dati['note'] = note.to_s[0, 4000] unless note.nil?
+      piano.salva!
+    end
+    # Crea una bozza con titolo e descrizione dello step e la collega.
+    def crea_progetto!(forza: false)
+      raise ArgumentError, 'Progetto già collegato' if progetto_collegato
+      raise ArgumentError, 'Conferma il cambio di modalita e il reset della lavorazione' if implementazione? && lavoro_avviato? && !forza
+      raise ArgumentError, 'Modalita dello step non valida' if modalita && !implementazione?
+      if implementazione? && lavoro_avviato?
+        (dati['storico_modalita'] ||= []) << {
+          'modalita'=>'implementazione', 'stato'=>stato, 'note'=>note,
+          'sessioni'=>sessioni.map(&:dup), 'rilascio'=>rilascio&.dup,
+          'tempo_precedente_minuti'=>dati['tempo_precedente_minuti'], 'archiviata_il'=>Time.now.iso8601
+        }
+        dati['stato'] = 'da_fare'; dati['note'] = ''; dati['sessioni'] = []
+        dati['tempo_precedente_minuti'] = 0; dati['tempo_impiegato'] = 0; dati.delete('rilascio')
       end
+      origine = "Origine: step #{id} del piano docs_rails4b/piani/#{piano.nome}.yml"
+      nome = Piano.crea_bozza(piano.root, dati['titolo'], "#{dati['descrizione'].to_s.strip}\n\n#{origine}".strip)
+      dati['modalita'] = 'progetto'
+      dati['progetto_collegato'] = "bozze/#{nome}.md"
+      dati['rilascio'] = Piano::CHIUSURA.to_h { |fase| [fase, false] }
+      piano.salva!
+      nome
     end
-    def invalida!(fase)
-      Piano::FASI.drop(Piano::FASI.index(fase)).each do |f|
-        if dati['stato'][f] == true
-          (dati['storico_approvazioni'] ||= []) << {'fase'=>f,'impronta'=>dati['impronte'][f],'revocata_il'=>Time.now.iso8601}
-        end
-        dati['stato'][f] = false; dati['impronte'].delete(f); dati['lavorazione'].delete(f)
-      end
+    def ritorna_a_implementazione!
+      raise ArgumentError, 'Lo step non e collegato a un progetto' unless progetto? && nome_progetto_collegato
+      nome = nome_progetto_collegato
+      figli = Avanzamento.new(piano.root, nome).nomi_discendenti
+      Piano.elimina_con_figli!(piano.root, nome, 'bozza', figli: figli)
+      dati.delete('progetto_collegato')
+      dati.delete('rilascio')
+      dati['modalita'] = 'implementazione'
+      piano.salva!
     end
-    def salva_documento!(fase, testo)
-      raise ArgumentError, 'Documento troppo grande' if testo.bytesize > 1_000_000
-      if fase == 'revisione'
-        parsed = YAML.safe_load(testo, aliases: false)
-        raise ArgumentError, 'Revisione YAML non valida' unless parsed.is_a?(Hash)
-      end
-      return if documento(fase) == testo
-      Piano.scrivi(path(fase), testo); invalida!(fase); dati['lavorazione'][fase] = 'da_supervisionare'; piano.salva!
+    def nome_progetto_collegato
+      progetto_collegato&.delete_prefix('bozze/')&.delete_suffix('.md')
     end
-    def sessioni(fase = nil)
-      dati['sessioni'].select { |s| fase.nil? || s['fase'] == fase }
+    # Uno step delegato a un progetto figlio prosegue nel motore di quel
+    # progetto. La panoramica resta visibile e mette in evidenza lo step che
+    # il figlio deve lavorare; finche il piano non e pronto segue invece il
+    # normale percorso bozza/prompt/YAML del progetto.
+    def destinazione
+      return {piano: piano.nome, step: id} unless nome_progetto_collegato
+
+      avanzamento = Avanzamento.new(piano.root, nome_progetto_collegato)
+      destinazione = avanzamento.destinazione
+      return destinazione unless destinazione[:piano]
+
+      step = destinazione[:step] || avanzamento.piano&.steps&.first&.id
+      step ? {piano: destinazione[:piano], anchor: "dettaglio-step-#{step}"} : destinazione
     end
-    def sessione_aperta(fase = nil); sessioni(fase).find { |s| s['fine'].nil? }; end
-    def secondi(fase = nil, ora: Time.now)
-      sessioni(fase).sum do |s|
+    def prompt(tipo)
+      raise ArgumentError, 'Prompt non valido' unless PROMPT.include?(tipo)
+      Piano.compila_prompt(piano.root, tipo,
+        'piano' => "docs_rails4b/piani/#{piano.nome}.yml",
+        'step' => id,
+        'titolo' => dati['titolo'].to_s,
+        'descrizione' => dati['descrizione'].to_s.strip)
+    end
+    def sessioni; dati['sessioni']; end
+    def sessione_aperta; sessioni.find { |s| s['fine'].nil? }; end
+    def secondi(ora: Time.now)
+      sessioni.sum do |s|
         [(s['fine'] ? Time.iso8601(s['fine']) : ora) - Time.iso8601(s['inizio']), 0].max
       end
     end
     def minuti_totali
-      dati['tempo_precedente_minuti'] + (secondi(nil, ora: Time.now) / 60).floor
+      dati['tempo_precedente_minuti'] + (secondi / 60).floor
     end
-    def avvia!(fase, modello: '', ora: Time.now)
-      i = Piano::FASI.index(fase) || raise(ArgumentError, 'Fase inesistente')
-      raise ArgumentError, 'Verifica prima la bozza modificata' unless piano.bozza_coerente?
-      raise ArgumentError, 'Fase già approvata' if ok?(fase)
-      raise ArgumentError, 'Conferma prima le fasi precedenti' if i > 0 && !ok?(Piano::FASI[i-1])
-      altri = Piano.elenco(piano.root).reject { |p| p.nome == piano.nome }
-      if ([piano] + altri).any? { |p| p.steps.any? { |s| s.sessione_aperta } }
+    def avvia!(modello: '', ora: Time.now)
+      if piano.steps.any?(&:sessione_aperta) || Piano.elenco(piano.root).any? { |p| p.steps.any?(&:sessione_aperta) }
         raise ArgumentError, 'Termina prima la sessione già aperta nel progetto'
       end
-      dati['sessioni'] << {'fase'=>fase, 'inizio'=>ora.iso8601, 'fine'=>nil, 'modello'=>modello.to_s[0, 200], 'note'=>'', 'esito'=>'in_corso'}
-      dati['lavorazione'][fase] = 'in_lavorazione'
+      sessioni << {'inizio'=>ora.iso8601, 'fine'=>nil, 'modello'=>modello.to_s[0, 200], 'note'=>''}
       piano.salva!
     end
-    def termina!(fase, note: '', ora: Time.now, esito: 'pausa', salva: true)
-      s = sessione_aperta(fase) || raise(ArgumentError, 'Nessuna sessione aperta')
+    def termina!(note: '', ora: Time.now)
+      s = sessione_aperta || raise(ArgumentError, 'Nessuna sessione aperta')
       raise ArgumentError, 'Fine precedente all’inizio' if ora < Time.iso8601(s['inizio'])
       s['fine'] = ora.iso8601
       s['note'] = note.to_s[0, 4000]
-      s['esito'] = esito
-      dati['lavorazione'][fase] = 'da_supervisionare'
-      piano.salva! if salva
+      piano.salva!
     end
-    def correggi_sessione!(fase, indice, inizio:, fine:, note:)
+    def correggi_sessione!(indice, inizio:, fine:, note:)
       indice = Integer(indice)
       raise ArgumentError, 'Indice non valido' if indice < 0
-      s = sessioni(fase).fetch(indice) { raise ArgumentError, 'Sessione inesistente' }
+      s = sessioni.fetch(indice) { raise ArgumentError, 'Sessione inesistente' }
       raise ArgumentError, 'Termina prima la sessione' unless s['fine']
       a, b = Time.iso8601(inizio), Time.iso8601(fine)
       raise ArgumentError, 'Orari non validi' if b < a || b > Time.now
       s.merge!('inizio'=>a.iso8601, 'fine'=>b.iso8601, 'note'=>note.to_s[0,4000])
-      piano.salva!
-    end
-    def conferma!(fase, minuti = nil, note: '', ora: Time.now)
-      i = Piano::FASI.index(fase) || raise(ArgumentError, 'Fase inesistente')
-      raise ArgumentError, 'Conferma prima le fasi precedenti' if i > 0 && !ok?(Piano::FASI[i-1])
-      raise ArgumentError, 'Termina prima la sessione di un’altra fase' if sessione_aperta && !sessione_aperta(fase)
-      raise ArgumentError, 'Verifica prima la bozza modificata' unless piano.bozza_coerente?
-      return if ok?(fase)
-      raise ArgumentError, 'Documento mancante o vuoto' if fase != 'pianificazione' && (!File.file?(path(fase)) || documento(fase).strip.empty?)
-      termina!(fase, note: note, ora: ora, esito: 'completata', salva: false) if sessione_aperta(fase)
-      invalida!(fase)
-      dati['impronte'][fase] = impronta(fase) unless fase == 'pianificazione'
-      dati['stato'][fase] = true
-      dati['tempo_precedente_minuti'] = [Integer(minuti), 0].max if !minuti.nil? && minuti != '' && sessioni.empty?
       piano.salva!
     end
   end

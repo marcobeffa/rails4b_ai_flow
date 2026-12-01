@@ -1,14 +1,15 @@
-versione: 1
+versione: 2
 progetto:
   - {id: progetti, numero: 0, titolo: Progetti}
   - {id: bozza, numero: 1, titolo: Bozza}
   - {id: prompt_piano, numero: 2, titolo: Prompt per il piano}
   - {id: piano_yaml, numero: 3, titolo: Piano YAML}
+  - {id: steps, numero: 4, titolo: Step}
+  - {id: chiusura, numero: 5, titolo: Commit, push e deploy}
+# Ogni step vive solo nel piano YAML, senza documenti.
 step:
-  - {id: pianificazione, numero: 4, titolo: Pianificazione, ambiente: Chat esterna · ChatGPT High}
-  - {id: progettazione, numero: 5, titolo: Progettazione, ambiente: VS Code · Claude Opus / Codex Astra, documento: progettazione.md}
-  - {id: approvazione, numero: 6, titolo: Approvazione, ambiente: Tu + chat esterne, documento: approvazione.md}
-  - {id: implementazione, numero: 7, titolo: Implementazione, ambiente: VS Code · Codex Sol / Claude Sonnet, documento: implementazione.md}
-  - {id: revisione, numero: 8, titolo: Revisione, ambiente: VS Code · Claude Sonnet / Astra, documento: revisione.yml}
-  - {id: commit_push, numero: 9, titolo: Commit e push, ambiente: Tu + Git, documento: commit_push.md}
-  - {id: deploy, numero: 10, titolo: Deploy, ambiente: Tu + Kamal, documento: deploy.md}
+  approvazione: Tu, nella vista Piano
+  stati: [da_fare, implementato, verificato]
+  prompt: [implementazione, revisione]
+  troppo_grande: Crea nuovo progetto dallo step (bozza collegata in progetto_collegato)
+chiusura: [commit_push, deploy]

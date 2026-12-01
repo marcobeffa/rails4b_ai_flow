@@ -5,10 +5,13 @@ Rails4bAiFlow::Engine.routes.draw do
   post 'impatto', to: 'piani#impatto'
   post 'bozza', to: 'piani#bozza', as: :bozza
   post 'importa', to: 'piani#importa', as: :importa
-  post 'salva', to: 'piani#salva', as: :salva
-  post 'conferma', to: 'piani#conferma', as: :conferma
   post 'stato', to: 'piani#stato', as: :stato
+  post 'modalita', to: 'piani#modalita', as: :modalita
+  post 'progetto', to: 'piani#progetto', as: :progetto
+  post 'rilascio', to: 'piani#rilascio', as: :rilascio
+  post 'chiusura', to: 'piani#chiusura', as: :chiusura
+  post 'aggiornamento', to: 'piani#aggiornamento', as: :aggiornamento
+  post 'riconferma', to: 'piani#riconferma', as: :riconferma
   post 'sessione', to: 'piani#sessione', as: :sessione
-  post 'genera', to: 'piani#genera', as: :genera
   post 'step_yaml', to: 'piani#step_yaml', as: :step_yaml
 end

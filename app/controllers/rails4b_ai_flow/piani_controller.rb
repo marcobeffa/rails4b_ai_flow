@@ -20,6 +20,9 @@ module Rails4bAiFlow
       raise ArgumentError, 'Scheda non valida' unless %w[da_realizzare aperti chiusi].include?(@scheda)
       @modifica_bozza = params[:modifica] == '1'
       @avanzamenti = @bozze.to_h { |nome| [nome, Avanzamento.new(Piano.root,nome)] }
+      # I progetti nati da uno step compaiono solo annidati sotto il padre.
+      figli = @avanzamenti.values.flat_map(&:nomi_discendenti)
+      @bozze = @bozze.reject { |nome| figli.include?(nome) }
       @bozze = @bozze.sort_by { |nome| [@avanzamenti.fetch(nome).priorita, @avanzamenti.fetch(nome).titolo.downcase] }
       @conteggi_schede = @bozze.each_with_object(Hash.new(0)) { |nome, conteggi| conteggi[@avanzamenti.fetch(nome).categoria] += 1 }
       @bozze = @bozze.select { |nome| @avanzamenti.fetch(nome).categoria == @scheda }
@@ -27,25 +30,30 @@ module Rails4bAiFlow
         return redirect_to root_path(@avanzamenti.fetch(@bozza) { raise ArgumentError, "Progetto inesistente" }.destinazione)
       end
       @prompt_bozza = Piano.prompt_bozza(Piano.root, @bozza) if @bozza
+      # Prompt di aggiornamento: piano già approvato e richiesta esplicita (bozza modificata).
+      @piano_bozza = @bozza && @piani.find { |x| x.nome == @bozza }
+      @aggiornamento = params[:aggiorna] == '1' && @piano_bozza&.dati&.dig('bozza_impronta')
       @collegato = @bozza && File.file?(Piano.piano_path(Piano.root,@bozza))
       @testo_bozza = File.read(Piano.bozza_path(Piano.root,@bozza)) if @bozza
+      # Gerarchia: progetti padre da cui nasce questo progetto (radice → padre diretto).
+      @antenati = @bozza ? Avanzamento.antenati(Piano.root, @bozza, @piani) : []
+      # Nel percorso visibile compaiono solo progetti. Lo step di origine resta
+      # nell'URL per riportare alla card corretta del progetto padre.
+      @gerarchia_progetti = @antenati.map do |antenato|
+        avanzamento = @avanzamenti[antenato['nome']]
+        {'nome'=>antenato['nome'],
+         'titolo'=>avanzamento&.titolo || antenato['nome'],
+         'path'=>root_path(piano:antenato['nome'], anchor:"dettaglio-step-#{antenato['step']}")}
+      end
+      # Famiglia (radice e discendenti) per aside e linguette: solo se c'è una gerarchia.
+      radice = @bozza && @avanzamenti[@antenati.first&.fetch('nome') || @bozza]
+      @famiglia = radice if radice && (@antenati.any? || radice.figli.any?)
       @piano = Piano.new(Piano.root, params[:piano]) if params[:piano].present?
       if @piano && !@piano.dati['bozza_impronta']
         return redirect_to root_path(bozza:@piano.nome,vista: 'yaml')
       end
-      if @piano
-        @step = if params[:step].present?
-          @piano.step(params[:step])
-        else
-          @piano.steps.find(&:sessione_aperta) ||
-            @piano.steps.find { |step| step.completate < Piano::FASI.size } ||
-            @piano.steps.first
-        end
-      end
-      @fase = params[:fase].presence
-      unless Piano::FASI.include?(@fase)
-        @fase = @step && ( @step.sessione_aperta&.fetch('fase') || Piano::FASI.find { |f| !@step.ok?(f) } )
-      end
+      # Senza step: panoramica del piano con commit, push e deploy.
+      @step = @piano.step(params[:step]) if @piano && params[:step].present?
       render :index, layout: false
     end
     def bozza
@@ -85,15 +93,12 @@ module Rails4bAiFlow
         end
         proposta['steps'].each { |step| step.select! { |chiave, _| %w[id titolo descrizione stima_minuti].include?(chiave) } }
         piano.dati.replace(proposta.slice('titolo','descrizione','steps'))
-        piano.dati['steps'].each { |s| s.merge!('stato'=>{},'impronte'=>{},'lavorazione'=>{},'sessioni'=>[],'tempo_precedente_minuti'=>0,'tempo_impiegato'=>0,'storico_approvazioni'=>[]) }
+        piano.dati['steps'].each { |s| s.merge!(Piano.step_iniziale) }
+        piano.dati['chiusura'] = Piano::CHIUSURA.to_h { |f| [f, false] }
         piano.dati['bozza'] = 'bozze/'+nome+'.md'
         piano.dati['bozza_impronta'] = Digest::SHA256.file(Piano.bozza_path(Piano.root,nome)).hexdigest
         piano.salva!
       end
-      redirect_to root_path(piano: piano.nome), status: :see_other
-    end
-    def genera
-      piano = Piano.new(Piano.root, params[:piano]); piano.genera!
       redirect_to root_path(piano: piano.nome), status: :see_other
     end
     def step_yaml
@@ -104,9 +109,9 @@ module Rails4bAiFlow
       anchor = nil
       case params[:operazione]
       when 'approva'
-        step.conferma!('pianificazione')
+        step.approva!
         indice = piano.steps.index { |item| item.id == step.id }
-        prossimo = piano.steps.drop(indice + 1).find { |item| !item.ok?('pianificazione') }
+        prossimo = piano.steps.drop(indice + 1).find { |item| !item.approvato? }
         anchor = "step-yaml-#{prossimo.id}" if prossimo
       when 'modifica'
         piano.modifica_step!(step.id, titolo: params[:titolo], descrizione: params[:descrizione], stima_minuti: params[:stima_minuti])
@@ -116,33 +121,88 @@ module Rails4bAiFlow
       end
       redirect_to root_path(bozza:nome, vista:'yaml', anchor:anchor), status: :see_other
     end
-    def salva
-      piano, step = selezione
-      step.salva_documento!(params[:fase], params[:testo].to_s)
-      redirect_to root_path(piano: piano.nome, step: step.id, fase: params[:fase]), status: :see_other
-    end
-    def conferma
-      piano, step = selezione
-      fase = params[:fase]
-      step.conferma!(fase, note: params[:note].to_s)
-      prossimo = Piano::FASI[Piano::FASI.index(fase)+1]
-      redirect_to root_path(prossimo ? {piano: piano.nome, step: step.id, fase: prossimo} : Avanzamento.new(Piano.root,piano.nome).destinazione), status: :see_other
-    end
+    # Stato manuale dello step (da_fare, implementato, verificato) e nota.
     def stato
       piano, step = selezione
-      step.aggiorna_stato!(params[:fase], params[:stato])
-      redirect_to root_path(piano: piano.nome, step: step.id, fase: params[:fase]), status: :see_other
+      step.aggiorna!(stato: params[:stato].to_s, note: params[:note])
+      destinazione = params[:ritorno] == 'piano' ? root_path(piano:piano.nome, anchor:"dettaglio-step-#{step.id}") : root_path(piano:piano.nome, step:step.id)
+      redirect_to destinazione, status: :see_other
+    end
+    # Scelta iniziale: lo step viene lavorato qui oppure delegato a un progetto figlio.
+    def modalita
+      piano, step = selezione
+      if params[:modalita] == 'implementazione' && step.progetto?
+        raise ArgumentError, 'Conferma obbligatoria' unless params[:conferma] == '1'
+        step.ritorna_a_implementazione!
+      else
+        step.scegli_modalita!(params[:modalita].to_s)
+      end
+      destinazione = params[:ritorno] == 'piano' ? root_path(piano:piano.nome, anchor:"dettaglio-step-#{step.id}") : root_path(piano:piano.nome, step:step.id, anchor:'fase-a-scelta')
+      redirect_to destinazione, status: :see_other
+    end
+    # Rilascio facoltativo dello step: attiva, disattiva o segna commit/deploy.
+    def rilascio
+      piano, step = selezione
+      case params[:operazione]
+      when 'attiva' then step.attiva_rilascio!
+      when 'disattiva' then step.disattiva_rilascio!
+      when 'segna' then step.aggiorna_rilascio!(params[:fase].to_s, params[:valore])
+      else raise ArgumentError, 'Operazione non valida'
+      end
+      destinazione = if params[:ritorno] == 'piano'
+        root_path(piano: piano.nome, anchor:"dettaglio-step-#{step.id}")
+      else
+        root_path(piano: piano.nome, step: step.id)
+      end
+      redirect_to destinazione, status: :see_other
+    end
+    # Trasforma lo step in un progetto figlio e prosegue dalla sua bozza.
+    def progetto
+      _piano, step = selezione
+      forza = params[:conferma_cambio] == '1' && params[:conferma_visiva] == '1'
+      nome = step.crea_progetto!(forza: forza)
+      redirect_to root_path(bozza: nome, vista: 'bozza'), status: :see_other
+    end
+    # Riconferma diretta della coerenza con la bozza: non tocca stati né approvazioni.
+    def riconferma
+      piano = Piano.new(Piano.root, params[:piano])
+      raise ArgumentError, 'Carica prima il piano dalla bozza' unless piano.dati['bozza_impronta']
+      piano.riconferma_bozza!
+      redirect_to root_path(Avanzamento.new(Piano.root, piano.nome).destinazione), status: :see_other
+    end
+    # Proposta di aggiornamento del piano: applica (fonde per id) o scarta (nel cestino).
+    def aggiornamento
+      piano = Piano.new(Piano.root, params[:piano])
+      raise ArgumentError, 'Nessuna proposta di aggiornamento' unless piano.proposta?
+      case params[:operazione]
+      when 'applica'
+        unless params[:impronta] == Digest::SHA256.file(piano.proposta_path).hexdigest
+          flash[:alert] = 'La proposta è cambiata durante la revisione. Ricontrolla il confronto.'
+          return redirect_to root_path(bozza: piano.nome, vista: 'yaml'), status: :see_other
+        end
+        piano.applica_proposta!
+      when 'scarta' then piano.scarta_proposta!
+      else raise ArgumentError, 'Operazione non valida'
+      end
+      redirect_to root_path(bozza: piano.nome, vista: 'yaml'), status: :see_other
+    end
+    def chiusura
+      piano = Piano.new(Piano.root, params[:piano])
+      raise ArgumentError, 'Carica prima il piano dalla bozza' unless piano.dati['bozza_impronta']
+      raise ArgumentError, 'Completa prima tutti gli step' if params[:valore] == '1' && !piano.steps.all?(&:completato?)
+      piano.aggiorna_chiusura!(params[:fase].to_s, params[:valore])
+      redirect_to root_path(piano: piano.nome), status: :see_other
     end
     def sessione
       piano, step = selezione
-      fase = params[:fase]
       case params[:operazione]
-      when 'avvia' then step.avvia!(fase, modello: params[:modello])
-      when 'pausa' then step.termina!(fase, note: params[:note])
-      when 'correggi' then step.correggi_sessione!(fase, params[:indice], inizio: params[:inizio], fine: params[:fine], note: params[:note])
+      when 'avvia' then step.avvia!(modello: params[:modello])
+      when 'pausa' then step.termina!(note: params[:note])
+      when 'correggi' then step.correggi_sessione!(params[:indice], inizio: params[:inizio], fine: params[:fine], note: params[:note])
       else raise ArgumentError, 'Operazione non valida'
       end
-      redirect_to root_path(piano: piano.nome, step: step.id, fase: fase), status: :see_other
+      destinazione = params[:ritorno] == 'piano' ? root_path(piano:piano.nome, anchor:"dettaglio-step-#{step.id}") : root_path(piano:piano.nome, step:step.id)
+      redirect_to destinazione, status: :see_other
     end
     def migra
       Piano.migra!(Piano.root)
@@ -180,7 +240,12 @@ module Rails4bAiFlow
       raise ArgumentError, 'Concludi prima le sessioni attive' if imp['attive'].to_i > 0
       case op
       when 'elimina'
-        Piano.elimina!(Piano.root,nome,tipo,id, consenti_non_valido: params[:conferma_non_valido] == '1')
+        if imp['figli'].any?
+          raise ArgumentError, 'Il progetto ha progetti collegati: eliminali insieme o uno alla volta' unless params[:con_figli] == '1'
+          Piano.elimina_con_figli!(Piano.root,nome,tipo,id, figli: imp['figli'], consenti_non_valido: params[:conferma_non_valido] == '1')
+        else
+          Piano.elimina!(Piano.root,nome,tipo,id, consenti_non_valido: params[:conferma_non_valido] == '1')
+        end
       when 'bozza'
         Piano.salva_bozza!(Piano.root,nome,params[:testo].to_s)
       when 'modifica'
@@ -191,6 +256,7 @@ module Rails4bAiFlow
       else raise ArgumentError, 'Operazione non valida'
       end
       dest = if op == 'elimina' && tipo == 'bozza' then root_path
+        elsif op == 'riconferma' then root_path(bozza:nome, vista:'yaml')
         elsif File.file?(Piano.piano_path(Piano.root,nome)) && !(op == 'bozza') then root_path(piano:nome)
         else root_path(bozza:nome,riprendi:1) end
       redirect_to dest, status: :see_other
@@ -198,7 +264,19 @@ module Rails4bAiFlow
     def recupera
       Piano.recupera!(Piano.root,params[:chiave]); redirect_to root_path, status: :see_other
     end
+    helper_method :markdown
     private
+    # Markdown → HTML con redcarpet se disponibile (HTML grezzo filtrato); altrimenti testo semplice.
+    def markdown(testo)
+      begin
+        require 'redcarpet'
+      rescue LoadError
+        return helpers.content_tag(:pre, testo)
+      end
+      renderer = Redcarpet::Render::HTML.new(filter_html: true, no_styles: true, safe_links_only: true)
+      html = Redcarpet::Markdown.new(renderer, fenced_code_blocks: true, tables: true, autolink: true, no_intra_emphasis: true, strikethrough: true).render(testo.to_s)
+      helpers.sanitize(html)
+    end
     def blocco_scrittura(&block)
       Piano.con_blocco(Piano.root, &block)
     end

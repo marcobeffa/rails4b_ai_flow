@@ -7,8 +7,12 @@ require 'time'
 require 'securerandom'
 module Rails4bAiFlow
   class Piano
-    FASI = %w[pianificazione progettazione approvazione implementazione revisione commit_push deploy].freeze
+    # Fasi di chiusura, una volta sola a fine piano.
+    CHIUSURA = %w[commit_push deploy].freeze
+    # Campi di lavorazione di uno step appena importato.
+    STEP_INIZIALE = {'approvato'=>false, 'stato'=>'da_fare', 'note'=>'', 'sessioni'=>[], 'tempo_precedente_minuti'=>0, 'tempo_impiegato'=>0}.freeze
     attr_reader :root, :nome, :dati
+    def self.step_iniziale; STEP_INIZIALE.transform_values(&:dup); end
     def self.root
       Rails.root.join('docs_rails4b').to_s
     end
@@ -65,12 +69,16 @@ module Rails4bAiFlow
     def self.prompt_bozza(root, nome)
       identificatore!(nome)
       raise ArgumentError, 'Bozza inesistente' unless File.file?(percorso(root, 'bozze', nome + '.md'))
+      compila_prompt(root, 'creazione_piano', 'bozza' => "docs_rails4b/bozze/#{nome}.md", 'piano' => "docs_rails4b/piani/#{nome}.yml")
+    end
+    # Prompt fisso da prompts.yml del progetto (o del template) con le variabili %{nome}.
+    def self.compila_prompt(root, chiave, variabili)
       template = File.expand_path('../../../lib/rails4b_ai_flow/templates/prompts.yml', __dir__)
       config = percorso(root, 'prompts.yml')
       defaults = YAML.safe_load(File.read(template), aliases: false)
       custom = File.file?(config) ? YAML.safe_load(File.read(config), aliases: false) : {}
-      testo = (custom || {}).fetch('creazione_piano', defaults.fetch('creazione_piano'))
-      testo.gsub('%{bozza}', "docs_rails4b/bozze/#{nome}.md").gsub('%{piano}', "docs_rails4b/piani/#{nome}.yml")
+      testo = (custom || {}).fetch(chiave) { defaults.fetch(chiave) }.to_s
+      variabili.reduce(testo) { |t, (k, v)| t.gsub("%{#{k}}", v.to_s) }
     end
     def self.leggi_yaml(text)
       raise ArgumentError, 'File troppo grande' if text.bytesize > 1_000_000
@@ -83,11 +91,21 @@ module Rails4bAiFlow
         raise ArgumentError, 'ID duplicato' if ids.include?(s['id'])
         raise ArgumentError, 'ID riservato' if %w[viste_html dati].include?(s['id'])
         ids << s['id']
-        s['stato'] ||= {}
-        s['impronte'] ||= {}
-        s['lavorazione'] ||= {}
-        raise ArgumentError, 'Lavorazione non valida' unless s['lavorazione'].is_a?(Hash)
-        raise ArgumentError, 'Stato non valido' unless s['stato'].is_a?(Hash) && s['impronte'].is_a?(Hash)
+        # Approvazione umana dello step pianificato (formato precedente: stato.pianificazione).
+        s['approvato'] = s.key?('approvato') ? s['approvato'] == true : (s['stato'].is_a?(Hash) && s['stato']['pianificazione'] == true)
+        s['stato'] = stato_step(s['stato'])
+        %w[impronte lavorazione storico_approvazioni].each { |k| s.delete(k) }
+        s['note'] = s['note'].to_s
+        if s.key?('rilascio')
+          raise ArgumentError, 'Rilascio non valido' unless s['rilascio'].is_a?(Hash)
+          s['rilascio'] = CHIUSURA.to_h { |f| [f, s['rilascio'][f] == true] }
+        end
+        collegato = s['progetto_collegato']
+        unless collegato.nil?
+          raise ArgumentError, 'Progetto collegato non valido' unless collegato.is_a?(String) && collegato.match?(/\Abozze\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,150}\.md\z/)
+        end
+        modalita = s['modalita']
+        raise ArgumentError, 'Modalita step non valida' unless modalita.nil? || Step::MODALITA.include?(modalita)
         %w[stima_minuti tempo_impiegato tempo_precedente_minuti].each do |k|
           v = s[k]
           raise ArgumentError, "#{k} non valido" unless v.nil? || v.is_a?(Integer) || (v.is_a?(Float) && v.finite?) || (v.is_a?(String) && v.match?(/\A-?\d+\z/))
@@ -96,17 +114,34 @@ module Rails4bAiFlow
         s['tempo_impiegato'] = [s['tempo_impiegato'].to_i, 0].max
         s['tempo_precedente_minuti'] = [s.fetch('tempo_precedente_minuti', s['sessioni'].nil? ? s['tempo_impiegato'] : 0).to_i, 0].max
         s['sessioni'] ||= []
-        s['storico_approvazioni'] ||= []
-        raise ArgumentError, 'Storico non valido' unless s['storico_approvazioni'].is_a?(Array)
         raise ArgumentError, 'Sessioni non valide' unless s['sessioni'].is_a?(Array)
         s['sessioni'].each do |sessione|
-          raise ArgumentError, 'Sessione non valida' unless sessione.is_a?(Hash) && FASI.include?(sessione['fase']) && sessione['inizio'].is_a?(String)
+          raise ArgumentError, 'Sessione non valida' unless sessione.is_a?(Hash) && sessione['inizio'].is_a?(String)
+          sessione.delete('fase'); sessione.delete('esito')
           inizio = Time.iso8601(sessione['inizio'])
           fine = sessione['fine']
           raise ArgumentError, 'Fine sessione non valida' unless fine.nil? || (fine.is_a?(String) && Time.iso8601(fine) >= inizio)
         end
       end
+      chiusura = data['chiusura'] || {}
+      raise ArgumentError, 'Chiusura non valida' unless chiusura.is_a?(Hash)
+      data['chiusura'] = CHIUSURA.to_h { |f| [f, chiusura[f] == true] }
       data
+    end
+    # Converte anche il formato precedente (Hash di fasi approvate).
+    def self.stato_step(valore)
+      case valore
+      when nil then 'da_fare'
+      when String
+        raise ArgumentError, 'Stato non valido' unless Step::STATI.include?(valore)
+        valore
+      when Hash
+        if valore['revisione'] == true then 'verificato'
+        elsif valore['implementazione'] == true then 'implementato'
+        else 'da_fare'
+        end
+      else raise ArgumentError, 'Stato non valido'
+      end
     end
     def self.verifica_revisione!(data, revisionati:, conferma:)
       raise ArgumentError, 'Conferma di revisione obbligatoria' unless conferma == '1'
@@ -131,9 +166,10 @@ module Rails4bAiFlow
       data['bozza_impronta'] = Digest::SHA256.file(percorso(root, 'bozze', nome + '.md')).hexdigest
       path = percorso(root, 'piani', nome + '.yml')
       raise ArgumentError, 'Piano già esistente' if File.exist?(path) || File.exist?(percorso(root, 'piani', nome))
-      data['steps'].each { |s| s['stato'] = {}; s['impronte'] = {}; s['lavorazione'] = {}; s['sessioni'] = []; s['tempo_precedente_minuti'] = 0; s['tempo_impiegato'] = 0; s['storico_approvazioni'] = [] }
+      data['steps'].each { |s| s.delete('progetto_collegato'); s.merge!(step_iniziale) }
+      data['chiusura'] = CHIUSURA.to_h { |f| [f, false] }
       scrivi(path, YAML.dump(data))
-      new(root, nome).tap(&:genera!)
+      new(root, nome)
     end
     def self.salva_proposta!(root, nome, text)
       nome = identificatore!(nome)
@@ -161,19 +197,8 @@ module Rails4bAiFlow
         next if File.exist?(percorso(root, 'piani', nome + '.yml')) || File.exist?(percorso(root, 'piani', nome))
         scrivi(percorso(root, 'bozze', nome + '.md'), "# #{sample['titolo']}\n\n#{sample['descrizione']}\n") unless File.exist?(percorso(root, 'bozze', nome + '.md'))
         piano = importa(root, nome, YAML.dump(sample.reject { |k, _| k == 'nome' }))
-        piano.steps.each_with_index do |step, index|
-          step.salva_documento!('progettazione', "# #{step.dati['titolo']} — DEMO\n\n## Obiettivo\n#{step.dati['descrizione']}\n\n## Soluzione ipotetica\n#{step.dati['esempio']}\n\n## Criteri di accettazione\nVerificare il comportamento in locale.\n\n> Documento dimostrativo, non una soluzione verificata.\n")
-          step.salva_documento!('approvazione', "# Approvazione — DEMO\n\n## Decisioni\nEsempio di decisione: mantenere la soluzione minima.\n\n## Punti da sistemare\nVerificare il codice reale prima di procedere.\n")
-          step.salva_documento!('implementazione', "# Implementazione — DEMO\n\n## Prompt\nLeggi progettazione.md e approvazione.md. Attendi un ordine esplicito.\n\n## Risultato\nNessuna implementazione reale eseguita.\n")
-          step.salva_documento!('revisione', YAML.dump({'errori'=>[], 'aggiornamenti'=>['Esempio: verificare i test nel progetto reale'], 'test'=>[]}))
-          # Nessuna approvazione effettiva: simuliamo stati di lavorazione soltanto.
-          step.aggiorna_stato!('progettazione', index.zero? ? 'da_supervisionare' : 'da_fare')
-          step.aggiorna_stato!('approvazione', 'da_fare')
-          step.aggiorna_stato!('implementazione', 'da_fare')
-          step.aggiorna_stato!('revisione', 'da_fare')
-          # La pianificazione del piano fittizio è già definita, non è un'approvazione del codice.
-          step.conferma!('pianificazione', 0) if index.zero?
-        end
+        # Solo una nota dimostrativa: nessuno step risulta implementato o verificato.
+        piano.steps.first&.aggiorna!(stato: 'da_fare', note: "DEMO — #{piano.steps.first.dati['esempio']}")
         nome
       end
     end
@@ -196,11 +221,28 @@ module Rails4bAiFlow
         yield
       end
     end
-    def genera!
-      steps.each(&:genera!)
-      %w[viste_html dati].each { |d| FileUtils.mkdir_p(self.class.percorso(root, 'piani', nome, d)) }
+    def steps_completati; steps.count(&:completato?); end
+    def steps_verificati; steps_completati; end
+    def chiusura; dati['chiusura']; end
+    def chiuso?(fase); chiusura[fase] == true; end
+    def completato?; !steps.empty? && steps.all?(&:completato?) && CHIUSURA.all? { |f| chiuso?(f) }; end
+    # Step verificati più commit/push e deploy.
+    def percentuale
+      totale = steps.size + CHIUSURA.size
+      ((steps_completati + CHIUSURA.count { |f| chiuso?(f) }) * 100.0 / totale).round
     end
-    def percentuale; steps.empty? ? 0 : (steps.sum(&:completate) * 100.0 / (steps.size * FASI.size)).round; end
+    def aggiorna_chiusura!(fase, valore)
+      raise ArgumentError, 'Fase non valida' unless CHIUSURA.include?(fase)
+      valore = [true, '1', 'true'].include?(valore)
+      raise ArgumentError, 'Registra prima commit e push' if valore && fase == 'deploy' && !chiuso?('commit_push')
+      chiusura[fase] = valore
+      chiusura['deploy'] = false if fase == 'commit_push' && !valore
+      salva!
+    end
+    def prompt_chiusura(fase)
+      raise ArgumentError, 'Fase non valida' unless CHIUSURA.include?(fase)
+      self.class.compila_prompt(root, fase, 'piano' => "docs_rails4b/piani/#{nome}.yml", 'titolo' => dati['titolo'].to_s)
+    end
     def self.bozza_path(root, nome)
       percorso(root, 'bozze', identificatore!(nome) + '.md')
     end
@@ -260,22 +302,17 @@ module Rails4bAiFlow
       proposta = self.class.leggi_yaml(YAML.dump({'titolo'=>titolo, 'descrizione'=>descrizione, 'steps'=>elenco}))
       precedenti = dati['steps'].to_h { |s| [s['id'], s] }
       raise ArgumentError, 'Elimina gli step separatamente' unless (precedenti.keys - proposta['steps'].map { |s| s['id'] }).empty?
-      nuovi_ids = proposta['steps'].map { |s| s['id'] }
-      primo_cambio = precedenti.keys.each_index.find { |i| precedenti.keys[i] != nuovi_ids[i] }
-      primo_cambio = 0 if dati['descrizione'] != descrizione
       dati['titolo'] = titolo; dati['descrizione'] = descrizione
-      dati['steps'] = proposta['steps'].each_with_index.map do |s, indice|
+      dati['steps'] = proposta['steps'].map do |s|
         old = precedenti[s['id']]
         if old
-          diverso = old['descrizione'] != s['descrizione'] || old['titolo'] != s['titolo']
+          old['approvato'] = false if old['titolo'] != s['titolo'] || old['descrizione'] != s['descrizione']
           old.merge!(s.slice('titolo','descrizione','stima_minuti'))
-          Step.new(self, old).invalida!('pianificazione') if diverso || (primo_cambio && indice >= primo_cambio)
-          old
         else
-          s.merge('stato'=>{}, 'impronte'=>{}, 'lavorazione'=>{}, 'sessioni'=>[], 'tempo_precedente_minuti'=>0, 'tempo_impiegato'=>0, 'storico_approvazioni'=>[])
+          s.slice('id','titolo','descrizione','stima_minuti').merge(self.class.step_iniziale)
         end
       end
-      # L'ordine o l'obiettivo possono cambiare le dipendenze: conserva i documenti e i tempi.
+      # Stati, note e tempi restano: la verifica degli step è manuale.
       salva!
     end
     def modifica_step!(id, titolo:, descrizione:, stima_minuti:)
@@ -287,16 +324,68 @@ module Rails4bAiFlow
       })).fetch('steps').first
       if %w[titolo descrizione stima_minuti].any? { |chiave| corrente.dati[chiave] != proposta[chiave] }
         corrente.dati.merge!(proposta.slice('titolo','descrizione','stima_minuti'))
-        corrente.invalida!('pianificazione')
+        corrente.dati['approvato'] = false
         salva!
       end
       corrente
     end
     def riconferma_bozza!
       verifica_sessioni!
+      # Riconferma esplicita: gli step restano validi, approvazioni comprese.
       dati['bozza_impronta'] = Digest::SHA256.file(self.class.bozza_path(root,nome)).hexdigest
-      steps.each { |s| s.invalida!('pianificazione') }
       salva!
+    end
+    # --- Aggiornamento del piano dopo una bozza modificata ---
+    # L'AI scrive una proposta (titolo, descrizione, steps) in proposte/<nome>.yml;
+    # il motore la confronta per id e la applica senza toccare stati, note e tempi.
+    def self.proposta_path(root, nome); percorso(root, 'proposte', identificatore!(nome) + '.yml'); end
+    def proposta_path; self.class.proposta_path(root, nome); end
+    def proposta?; File.file?(proposta_path); end
+    def proposta
+      self.class.leggi_yaml(File.read(proposta_path)).slice('titolo','descrizione','steps')
+    end
+    def prompt_aggiornamento
+      self.class.compila_prompt(root, 'aggiornamento_piano',
+        'bozza' => "docs_rails4b/bozze/#{nome}.md", 'piano' => "docs_rails4b/piani/#{nome}.yml",
+        'proposta' => "docs_rails4b/proposte/#{nome}.yml")
+    end
+    # Righe del confronto: invariato, modificato, rifiutato (step già fatto), nuovo, assente.
+    def confronto
+      nuovi = proposta['steps'].to_h { |s| [s['id'], s] }
+      righe = proposta['steps'].map do |s|
+        corrente = steps.find { |x| x.id == s['id'] }
+        if corrente.nil? then {'tipo'=>'nuovo', 'id'=>s['id'], 'proposto'=>s}
+        elsif %w[titolo descrizione stima_minuti].all? { |k| corrente.dati[k] == s[k] } then {'tipo'=>'invariato', 'id'=>s['id'], 'step'=>corrente, 'proposto'=>s}
+        elsif corrente.implementato? then {'tipo'=>'rifiutato', 'id'=>s['id'], 'step'=>corrente, 'proposto'=>s}
+        else {'tipo'=>'modificato', 'id'=>s['id'], 'step'=>corrente, 'proposto'=>s}
+        end
+      end
+      steps.each_with_index do |s, i|
+        righe.insert([i, righe.size].min, {'tipo'=>'assente', 'id'=>s.id, 'step'=>s}) unless nuovi.key?(s.id)
+      end
+      righe
+    end
+    def applica_proposta!
+      verifica_sessioni!
+      p = proposta
+      elenco = confronto.map do |r|
+        case r['tipo']
+        when 'nuovo', 'modificato' then r['proposto'].slice('id','titolo','descrizione','stima_minuti')
+        else r['step'].dati.slice('id','titolo','descrizione','stima_minuti') # invariato, rifiutato, assente
+        end
+      end
+      modifica!(titolo: dati['titolo'], descrizione: p['descrizione'].to_s.empty? ? dati['descrizione'] : p['descrizione'], elenco: elenco)
+      dati['bozza_impronta'] = Digest::SHA256.file(self.class.bozza_path(root,nome)).hexdigest
+      salva!
+      scarta_proposta!
+    end
+    # La proposta non si cancella: va nel cestino.
+    def scarta_proposta!
+      key = Time.now.strftime('%Y%m%d%H%M%S') + '_' + SecureRandom.hex(5)
+      dir = self.class.percorso(root, 'cestino', key)
+      FileUtils.mkdir_p(dir)
+      self.class.scrivi(File.join(dir, 'manifest.yml'), YAML.dump({'nome'=>nome, 'tipo'=>'proposta'}))
+      File.rename(proposta_path, File.join(dir, 'proposta.yml'))
     end
     def self.piano_per_operazione(root,nome)
       path = piano_path(root,nome)
@@ -323,14 +412,37 @@ module Rails4bAiFlow
       impronte = paths.sort.map do |x|
         [x, File.symlink?(x) ? "link:#{File.readlink(x)}" : File.file?(x) ? Digest::SHA256.file(x).hexdigest : File.lstat(x).ftype]
       end
-      token = Digest::SHA256.hexdigest(Marshal.dump([nome,tipo,id,operazione,payload,impronte]))
+      figli = operazione == 'elimina' ? progetti_figli(root, nome, tipo == 'step' ? ss.first : nil) : []
+      token = Digest::SHA256.hexdigest(Marshal.dump([nome,tipo,id,operazione,payload,impronte,figli]))
       docs = paths.count { |x| x != draft && x != plan && (File.file?(x) || File.symlink?(x)) && (tipo != 'step' || x.start_with?(File.join(source,id) + '/')) }
-      result = {'step'=>ss.size,'completati'=>ss.count { |s| s.completate == FASI.size }, 'sessioni'=>ss.sum { |s| s.sessioni.size }, 'attive'=>(p ? p.steps.count { |s| s.sessione_aperta } : 0), 'minuti'=>ss.sum(&:minuti_totali), 'documenti'=>docs, 'approvazioni'=>ss.sum(&:completate), 'commit_registrati'=>ss.count { |s| s.dati['stato']['commit_push'] == true }, 'token'=>token}
+      result = {'step'=>ss.size,'verificati'=>ss.count(&:verificato?), 'sessioni'=>ss.sum { |s| s.sessioni.size }, 'attive'=>(p ? p.steps.count { |s| s.sessione_aperta } : 0), 'minuti'=>ss.sum(&:minuti_totali), 'documenti'=>docs, 'progetti_collegati'=>ss.count(&:progetto_collegato), 'commit_registrato'=>(p && tipo != 'step' ? p.chiuso?('commit_push') : nil), 'token'=>token}
       if errore
-        %w[step completati sessioni attive minuti approvazioni commit_registrati].each { |k| result[k] = nil }
+        %w[step verificati sessioni attive minuti progetti_collegati commit_registrato].each { |k| result[k] = nil }
         result['piano_non_valido'] = errore
       end
+      result['figli'] = figli
       result
+    end
+    # Bozze dei progetti nati dagli step (a ogni livello): di tutto il piano o di un solo step.
+    def self.progetti_figli(root, nome, step = nil)
+      if step
+        n = step.nome_progetto_collegato
+        return [] unless n && File.file?(bozza_path(root, n))
+        [n] + Avanzamento.new(root, n, [nome]).nomi_discendenti
+      else
+        return [] unless File.file?(bozza_path(root, nome))
+        Avanzamento.new(root, nome).nomi_discendenti
+      end
+    end
+    # Elimina i progetti figli (prima i più profondi) e poi l'elemento richiesto.
+    def self.elimina_con_figli!(root, nome, tipo, id = nil, figli:, consenti_non_valido: false)
+      # Controlla tutto prima di spostare qualcosa.
+      figli.each do |n|
+        p, _ = piano_per_operazione(root, n)
+        raise ArgumentError, "Concludi prima le sessioni attive nel progetto collegato #{n}" if p&.steps&.any?(&:sessione_aperta)
+      end
+      figli.reverse_each { |n| elimina!(root, n, 'bozza', consenti_non_valido: true) if File.file?(bozza_path(root, n)) }
+      elimina!(root, nome, tipo, id, consenti_non_valido: consenti_non_valido)
     end
     def self.elimina!(root,nome,tipo,id=nil, consenti_non_valido: false)
       raise ArgumentError, 'Tipo non valido' unless %w[bozza piano step].include?(tipo)
@@ -365,11 +477,11 @@ module Rails4bAiFlow
         if s
           mover.call(source, File.join(dir,'documenti')) if File.directory?(source)
           p.dati['steps'].delete(s.dati)
-          p.steps.drop(meta['posizione']).each { |x| x.invalida!('pianificazione') }
           p.salva!
         else
           mover.call(plan,File.join(dir,'piano.yml')) if File.file?(plan)
           mover.call(source,File.join(dir,'documenti')) if File.directory?(source)
+          mover.call(proposta_path(root,nome),File.join(dir,'proposta.yml')) if File.file?(proposta_path(root,nome))
           mover.call(draft,File.join(dir,'bozza.md')) if tipo == 'bozza'
         end
       rescue StandardError
@@ -393,7 +505,7 @@ module Rails4bAiFlow
       nome = identificatore!(m.fetch('nome')); tipo = m.fetch('tipo')
       raise ArgumentError, 'Manifest non valido' unless %w[bozza piano step].include?(tipo)
       allowed = %w[manifest.yml documenti]
-      allowed += %w[piano.yml bozza.md] unless tipo == 'step'
+      allowed += %w[piano.yml bozza.md proposta.yml] unless tipo == 'step'
       raise ArgumentError, 'Cestino con file imprevisti' unless (Dir.children(dir) - allowed).empty?
       moves = []
       p = nil
@@ -415,7 +527,6 @@ module Rails4bAiFlow
           FileUtils.mkdir_p(File.dirname(target))
           mover.call(percorso(dir,'documenti'),target) if File.directory?(percorso(dir,'documenti'))
           p.dati['steps'].insert(posizione,restored)
-          p.steps.drop(posizione).each { |x| x.invalida!('pianificazione') }
           p.salva!
         else
           draft = bozza_path(root,nome); plan = piano_path(root,nome); target = percorso(root,'piani',nome)
@@ -425,6 +536,10 @@ module Rails4bAiFlow
           mover.call(percorso(dir,'bozza.md'),draft) if File.file?(percorso(dir,'bozza.md'))
           mover.call(percorso(dir,'piano.yml'),plan) if File.file?(percorso(dir,'piano.yml'))
           mover.call(percorso(dir,'documenti'),target) if File.directory?(percorso(dir,'documenti'))
+          if File.file?(percorso(dir,'proposta.yml'))
+            FileUtils.mkdir_p(File.dirname(proposta_path(root,nome)))
+            mover.call(percorso(dir,'proposta.yml'),proposta_path(root,nome))
+          end
         end
         File.unlink(manifest); Dir.rmdir(dir)
       rescue StandardError

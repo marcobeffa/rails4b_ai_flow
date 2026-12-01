@@ -1,15 +1,60 @@
-progettazione: >-
-  Analizza il codice esistente e compila progettazione.md. Definisci soluzione, database, model, controller, viste e criteri di accettazione. Non modificare il codice applicativo.
-approvazione: >-
-  Analizza progettazione.md e registra criticità e correzioni proposte in approvazione.md. Non approvare il lavoro.
-implementazione: >-
-  Verifica che progettazione e approvazione siano state confermate dall'utente. Leggi i documenti e implementa solo la soluzione approvata. Registra modifiche e test in implementazione.md. Non effettuare commit, push o deploy.
-revisione: >-
-  Analizza git diff ed esegui i test pertinenti. Registra errori, aggiornamenti e risultati in revisione.yml. Non correggere autonomamente il codice.
-commit_push: >-
-  Verifica le modifiche e proponi il messaggio di commit. Attendi un ordine esplicito separato per commit e push. Registra gli esiti in commit_push.md.
-deploy: >-
-  Verifica la configurazione e proponi i comandi di deploy. Non eseguirli senza autorizzazione esplicita. Registra gli esiti in deploy.md.
+# Prompt fissi: la UI li copia con le variabili già compilate.
+# Step: %{piano} %{step} %{titolo} %{descrizione}. Chiusura: %{piano} %{titolo}.
+implementazione: |-
+  Leggi docs_rails4b/protocollo.md.
+  Piano: %{piano}
+  Step: %{step} — %{titolo}
+
+  %{descrizione}
+
+  Implementa soltanto questo step. Se lo step è troppo grande o ambiguo, fermati e proponi di trasformarlo in un nuovo progetto.
+  Non modificare il piano YAML, non eseguire commit, push o deploy.
+  Al termine riassumi modifiche e test eseguiti e attendi la verifica umana.
+revisione: |-
+  Leggi docs_rails4b/protocollo.md.
+  Piano: %{piano}
+  Step: %{step} — %{titolo}
+
+  %{descrizione}
+
+  Analizza il git diff relativo a questo step ed esegui i test pertinenti.
+  Segnala errori e differenze rispetto alla descrizione. Non correggere il codice e non modificare il piano YAML.
+commit_push: |-
+  Leggi docs_rails4b/protocollo.md.
+  Piano: %{piano} — %{titolo}
+
+  Gli step del piano sono stati verificati. Controlla git status e git diff e proponi il messaggio di commit.
+  Attendi un ordine esplicito separato per il commit e per il push.
+deploy: |-
+  Leggi docs_rails4b/protocollo.md.
+  Piano: %{piano} — %{titolo}
+
+  Verifica la configurazione e proponi i comandi di deploy. Non eseguirli senza autorizzazione esplicita.
+commit_push_step: |-
+  Leggi docs_rails4b/protocollo.md.
+  Piano: %{piano}
+  Step: %{step} — %{titolo}
+
+  Lo step è stato verificato e va rilasciato da solo. Controlla git status e git diff, includi soltanto le modifiche di questo step e proponi il messaggio di commit.
+  Attendi un ordine esplicito separato per il commit e per il push.
+deploy_step: |-
+  Leggi docs_rails4b/protocollo.md.
+  Piano: %{piano}
+  Step: %{step} — %{titolo}
+
+  Il commit dello step è stato pubblicato. Verifica la configurazione e proponi i comandi di deploy. Non eseguirli senza autorizzazione esplicita.
+
+aggiornamento_piano: |-
+  Leggi %{bozza}, %{piano} e docs_rails4b/protocollo.md.
+  La bozza è cambiata dopo l'approvazione del piano. Proponi un aggiornamento degli step coerente con la bozza attuale, senza ampliare l'ambito.
+  Regole:
+  - Mantieni invariati gli id degli step esistenti.
+  - Non modificare gli step con stato implementato o verificato: se la bozza li riguarda, aggiungi un nuovo step di adeguamento.
+  - Puoi modificare titolo, descrizione e stima_minuti degli step da fare e aggiungere nuovi step con id nuovi e univoci.
+  - Non eliminare step: se uno non serve più, lascialo e scrivi nella sua descrizione "DA RIMUOVERE: " con il motivo.
+  - Riporta il titolo identico al piano attuale e nella descrizione il contenuto della bozza attuale.
+  Salva esclusivamente in %{proposta} un YAML con titolo, descrizione e steps (id, titolo, descrizione, stima_minuti). Se il file esiste, fermati e chiedi autorizzazione.
+  Non modificare il piano, la bozza o altri file, non impostare stati o approvazioni, non eseguire commit, push o deploy. Attendi la supervisione umana.
 
 creazione_piano: |-
   Leggi %{bozza} e docs_rails4b/protocollo.md.
