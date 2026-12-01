@@ -33,11 +33,18 @@ class AvanzamentoTest < Minitest::Test
   end
   def test_bozza_e_yaml
     assert_equal({bozza:'demo',vista:'prompt'}, a.destinazione)
+    assert_equal 'Pronto per il prompt', a.stato
+    assert_equal 'da_realizzare', a.categoria
+    assert_equal 1, a.priorita
     P.scrivi(P.piano_path(@root,'demo'), @yaml)
     assert_equal({bozza:'demo',vista:'yaml'}, a.destinazione)
+    assert_equal 'Piano da verificare', a.stato
+    assert_equal 'da_realizzare', a.categoria
     P.scrivi(P.piano_path(@root,'demo'), '[')
     assert a.errore
     assert_equal 'Piano YAML da verificare', a.prossimo
+    assert_equal 'Piano YAML da correggere', a.stato
+    assert_equal 'da_realizzare', a.categoria
   end
   def test_percorso_e_documenti
     p = P.importa(@root,'demo',@yaml); s = p.step('01')
@@ -45,6 +52,7 @@ class AvanzamentoTest < Minitest::Test
     assert_equal 7, a.fasi_totali
     assert_equal 0, a.percentuale
     assert_equal 'pianificazione', a.destinazione[:fase]
+    assert_equal 'aperti', a.categoria
     s.conferma!('pianificazione'); s.conferma!('progettazione')
     assert_equal 'approvazione', a.destinazione[:fase]
     assert_equal 2, a.fasi_completate
@@ -57,6 +65,7 @@ class AvanzamentoTest < Minitest::Test
     p = P.importa(@root,'demo',@yaml); s = p.step('01')
     P::FASI.each { |f| s.conferma!(f) }
     assert_equal 100, a.percentuale
+    assert_equal 'chiusi', a.categoria
     assert_equal({piano:'demo'}, a.destinazione)
     p.modifica!(titolo:'Demo',descrizione:nil,elenco:[{'id'=>'01','titolo'=>'Uno'},{'id'=>'02','titolo'=>'Due'}])
     assert_equal 14, a.fasi_totali
@@ -64,6 +73,7 @@ class AvanzamentoTest < Minitest::Test
     assert_equal 50, a.percentuale
     assert_equal '02', a.destinazione[:step]
     p.step('02').avvia!('pianificazione')
+    assert_equal 'aperti', a.categoria
     assert_equal 'pianificazione', a.destinazione[:fase]
     p.step('02').termina!('pianificazione')
     key = P.elimina!(@root,'demo','step','02')

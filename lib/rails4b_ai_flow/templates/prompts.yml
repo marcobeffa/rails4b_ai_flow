@@ -13,6 +13,8 @@ deploy: >-
 
 creazione_piano: |-
   Leggi %{bozza} e docs_rails4b/protocollo.md.
-  Analizza la richiesta e il codice esistente. Trasforma la bozza in un piano YAML con titolo, descrizione e steps (elenco ordinato di id univoci, titolo, descrizione, stima_minuti interi). Usa step autonomi e verificabili, rispettando i piani Rails4Business esistenti.
+  La bozza è la fonte di verità: copia il titolo esattamente dal titolo Markdown e riporta il contenuto della bozza nella descrizione senza riscriverlo, ampliarlo o cambiarne il significato. Non aggiungere requisiti alla richiesta.
+  Genera soltanto gli steps (elenco ordinato di id univoci, titolo, descrizione e stima_minuti interi), scomponendo in attività autonome e verificabili quanto richiesto esplicitamente. Analizza il codice esistente e rispetta i piani Rails4Business per rendere gli step pertinenti, senza ampliare l'ambito. Non inventare dettagli mancanti: segnala le ambiguità negli step interessati.
+  Il YAML deve contenere titolo, descrizione e steps. Il titolo deve restare identico alla bozza e la descrizione deve conservarne il contenuto, non essere un riepilogo degli step.
   Salva esclusivamente in %{piano}. Se il file esiste, fermati e chiedi autorizzazione.
   Non impostare approvazioni, non implementare gli step, non modificare altri file, non eseguire commit, push o deploy. Attendi la supervisione umana.

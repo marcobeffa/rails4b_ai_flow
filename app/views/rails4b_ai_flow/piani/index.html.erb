@@ -6,72 +6,300 @@
 header h1{margin:0}main{max-width:900px}h2{margin-top:0}p{line-height:1.55}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}nav a{overflow-wrap:anywhere}.spread{display:flex;justify-content:space-between;gap:12px}.phase-crumb{font-size:13px;margin:12px 0}.phase-crumb a{color:#327b58;text-decoration:none}.phase-crumb a.selected{text-decoration:underline}.fase{padding:0;overflow:hidden}.fase>summary{display:flex;align-items:center;gap:8px;padding:14px 18px;list-style:none}.fase>summary::-webkit-details-marker{display:none}.fase>summary:after{content:'⌄';color:#777}.fase[open]>summary:after{content:'⌃'}.fase[open]>summary{border-bottom:1px solid #e9e9eb}.phase-title{flex:1}.phase-state{font-weight:400;white-space:nowrap}.phase-body{padding:18px}.subpanel{padding:10px 0;border:0;border-radius:0;border-top:1px solid #eee;margin:8px 0;background:transparent}.subpanel summary{font-size:14px;font-weight:500}.document{margin:16px 0}.path{overflow-wrap:anywhere}pre{margin:8px 0;line-height:1.55;max-height:500px;overflow:auto}textarea{min-height:0;resize:vertical}input[type=submit]{background:#a52c35;color:white;border:0;border-radius:6px;padding:10px 14px;cursor:pointer}input[type=submit].secondary{background:#eee;color:#333}input:disabled{opacity:.45;cursor:default}input[type=text],input[type=file]{max-width:100%;padding:8px;border:1px solid #ddd;border-radius:6px}label{display:block;margin:8px 0}label input[type=text]{display:block;width:100%}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.actions form{margin:0}.sessioni{border:0;border-top:1px solid #eee;border-radius:0;padding:14px 0 0;margin:16px 0 0}.sessioni .subpanel{margin:12px 0}.table-wrap{overflow-x:auto}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #a52c35;outline-offset:3px}@media(max-width:600px){main{margin:16px auto}.phase-body{padding:12px}.fase>summary{padding:12px}.phase-state{font-size:11px}table{font-size:13px}.actions>*{max-width:100%}}
 dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12px;padding:24px;color:inherit}dialog::backdrop{background:#0006}dialog textarea{width:100%}.draft-tools{border-top:1px solid #eee;padding-top:16px;margin-top:16px}.draft-list{padding-left:20px}.draft-list li{margin:8px 0}.draft-path{width:100%;font-family:monospace}dialog h2{margin:0 0 12px}
 .delete-link{display:inline-block;padding:8px 12px;border:1px solid #e4c5c7;border-radius:6px;color:#a52c35;text-decoration:none}.delete-link:hover{background:#fff0f0}
+.project-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.project-toolbar h2{margin:0}.project-toolbar button{font-weight:700;padding:11px 16px}.project-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}.project-summary div{background:#f7f7f8;border:1px solid #ececef;border-radius:8px;padding:12px}.project-summary strong{display:block;font-size:20px}.project-summary span{color:#666;font-size:12px}.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.project-card{border:1px solid #e3e4e7;border-radius:10px;padding:16px;background:#fff}.project-card h3{margin:6px 0 8px;font-size:17px}.project-card h3 a{color:#26272b;text-decoration:none}.project-card h3 a:hover{text-decoration:underline}.project-card-next{min-height:40px;margin:8px 0 12px;color:#555}.status-badge{display:inline-block;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:700;background:#eceef1;color:#555}.status-active{background:#dff1e7;color:#1f6645}.status-ready{background:#fff1cf;color:#795600}.status-complete{background:#e7ecfa;color:#42577a}.status-error{background:#fde5e6;color:#8c252c}.project-card progress{display:block;margin-bottom:5px}.project-card-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #eee}.project-card-footer .actions{justify-content:flex-end}.project-card-footer .delete-link{border:0;padding:6px;color:#777}.continue-link{display:inline-block;background:#a52c35;color:white;text-decoration:none;border-radius:6px;padding:9px 12px;font-weight:700}.continue-link:hover{background:#86252d}.modal-actions{display:flex;flex-wrap:wrap;gap:8px}.modal-actions .secondary{border:0}
+.draft-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 0 16px}.draft-toolbar-actions{display:flex;flex-wrap:wrap;gap:8px}.draft-toolbar-actions form{margin:0}.draft-view{max-width:760px}.draft-view pre{max-height:none}.draft-editor{width:100%;min-height:420px}.draft-editor-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}.draft-editor-actions form{margin:0}.path-copy{display:flex;align-items:stretch;gap:8px;margin-top:6px}.path-copy input{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:#f6f7f8}.path-copy button{white-space:nowrap}.path-label{margin-top:18px}.path-label span{display:block;margin-bottom:6px;font-size:13px;font-weight:700}
+.plan-overview{background:#f8f8f9;border:1px solid #e8e8eb;border-radius:10px;padding:18px;margin:12px 0 18px}.plan-overview h2{margin:8px 0}.plan-overview p{margin:8px 0 0;max-width:760px}.plan-status{display:inline-block;border-radius:999px;padding:5px 10px;background:#fff1cf;color:#795600;font-size:12px;font-weight:700}.plan-metrics{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.plan-metrics span{padding:6px 9px;border-radius:6px;background:white;border:1px solid #e8e8eb;font-size:13px}.plan-steps{display:grid;gap:10px;margin:12px 0 20px}.plan-step{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px;border:1px solid #e3e4e7;border-radius:9px;background:white;scroll-margin-top:20px}.plan-step:target{border-color:#a52c35;box-shadow:0 0 0 3px #f8e8e9}.plan-step-number{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#f1f1f3;font-weight:700}.plan-step h3{margin:0;font-size:16px}.plan-step-id{display:block;margin-top:3px;color:#777;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}.plan-step p{margin:8px 0 0;color:#555}.plan-step-estimate{white-space:nowrap;color:#666;font-size:13px}.plan-raw{margin:16px 0}.plan-raw pre{max-height:480px}.plan-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px;border:1px solid #e3e4e7;border-radius:9px;background:#fafafa}.plan-actions form{margin:0}.plan-actions p{flex-basis:100%;margin:0}.plan-error{padding:14px;border-left:4px solid #b23a42;background:#fff0f0;color:#7a252a}.plan-empty{padding:14px;border:1px dashed #ccc;border-radius:8px;color:#666}
+.review-count{margin:8px 0;color:#555;font-weight:650}.review-step-fields{min-width:0}.review-step-fields label{font-size:13px;font-weight:650}.review-step-fields input,.review-step-fields textarea{display:block;width:100%;margin-top:5px}.review-step-fields textarea{min-height:110px}.review-step-fields input:disabled,.review-step-fields textarea:disabled{background:#f6f7f8;color:#333;border-color:transparent;padding-left:0}.review-step-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px}.review-step-actions button{white-space:nowrap}.review-state{font-size:12px;color:#795600}.review-state.is-reviewed{color:#1f6645}.review-navigation{display:flex;justify-content:space-between;gap:10px;margin:12px 0}.review-approval{margin-top:18px;padding:16px;border:1px solid #d5e5da;border-radius:9px;background:#f2faf4}.review-approval label{display:flex;gap:8px;align-items:flex-start}.review-approval input[type=submit]{margin-top:12px}.review-approval input[type=submit]:disabled{opacity:.45;cursor:not-allowed}.review-help{font-size:13px;color:#666}.review-step[hidden]{display:none}.yaml-step-actions{display:flex;flex-direction:column;gap:8px;align-items:stretch}.yaml-step-actions[hidden],[data-yaml-view][hidden]{display:none}.yaml-step-actions form{margin:0}.yaml-step-actions input[type=submit]{width:100%}.yaml-step-editor{grid-column:2/-1;border-top:1px solid #eee;padding-top:12px}.yaml-step-editor[hidden]{display:none}.yaml-step-editor form{margin:0}.yaml-step-editor textarea{min-height:100px}.yaml-step-editor-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.yaml-step-approved{color:#1f6645;font-size:12px;font-weight:700}
+.flash-alert{padding:8px 10px;margin:8px 0 0;border-left:3px solid #c58b20;background:#fff8e8;color:#654719;font-size:12px}
+@media(max-width:700px){.project-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.project-grid{grid-template-columns:1fr}.project-toolbar{align-items:flex-start}.project-toolbar button{white-space:nowrap}.project-card-footer{align-items:flex-end}}
+@media(max-width:600px){.draft-toolbar{align-items:flex-start}.path-copy{flex-direction:column}.path-copy button{width:100%}.draft-editor-actions{justify-content:stretch}.draft-editor-actions>*{width:100%;text-align:center}}
+@media(max-width:600px){.plan-step{grid-template-columns:36px minmax(0,1fr)}.plan-step-estimate{grid-column:2}.plan-actions>*{width:100%;text-align:center}.plan-actions form input[type=submit]{width:100%}.review-step-actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.review-step-actions button{flex:1}.review-navigation button{flex:1}}
+.nav-continue a{font-weight:700;text-decoration:underline}
+.topbar{gap:22px}.brand{flex:0 0 auto;color:#65676d;font-size:13px;font-weight:700;letter-spacing:.02em}.topbar .breadcrumb{flex:1 1 auto;min-width:0}.breadcrumb{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;margin:0;padding:4px 2px;scrollbar-width:thin}.breadcrumb>*{flex:0 0 auto}.app-footer{margin-top:28px;padding:14px 0;border-top:1px solid #ddd;color:#65676d}.app-footer-meta{display:block;text-align:right;font-size:12px}@media(max-width:600px){.topbar{gap:14px}}
+.step-timeline{display:block;overflow-x:auto;padding:12px 4px 18px;scroll-snap-type:x proximity}.step-timeline-track{position:relative;display:flex;flex-wrap:nowrap;align-items:flex-start;width:max-content;min-width:100%}.step-timeline-track:before{content:'';position:absolute;top:17px;left:75px;right:75px;height:3px;background:#d9dadd}.step-timeline-item{position:relative;display:grid;grid-template-rows:36px minmax(32px,auto);align-items:start;flex:1 0 150px;min-width:150px;margin:0;padding:0 10px;appearance:none;border:0;background:transparent;color:#555;border-radius:0;text-align:center;scroll-snap-align:center}.step-timeline-item:focus-visible{outline:none}.step-timeline-item:focus-visible .step-timeline-number{outline:2px solid #a52c35;outline-offset:4px}.step-timeline-number{position:relative;z-index:1;display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;margin:0 auto;border:3px solid #d9dadd;border-radius:50%;background:#fff;font-weight:750;line-height:1}.step-timeline-title{display:block;align-self:start;padding-top:8px;font-size:12px;line-height:1.3}.step-timeline-item.is-complete .step-timeline-number{border-color:#327b58;background:#327b58;color:#fff}.step-timeline-item.is-active .step-timeline-number{border-color:#c58b20;background:#fff8e8}.step-timeline-item[aria-selected=true] .step-timeline-number{border-color:#a52c35;box-shadow:0 0 0 4px #f8e8e9}.step-timeline-item[aria-selected=true] .step-timeline-title{color:#a52c35;font-weight:750}.step-detail{border:1px solid #e3e4e7;border-radius:10px;padding:18px;background:#fff}.step-detail[hidden]{display:none}.step-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.step-detail h3{margin:0}.step-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.plan-management{margin-top:20px}.plan-management>summary{font-weight:700}
+.step-timeline-item{text-decoration:none}.step-timeline-item[aria-current=step] .step-timeline-number{border-color:#a52c35;box-shadow:0 0 0 4px #f8e8e9}.step-timeline-item[aria-current=step] .step-timeline-title{color:#a52c35;font-weight:750}
+.step-head .step-timeline{margin:-4px 0 20px;border-bottom:1px solid #eee}.step-title-number{color:#a52c35}
+.project-head-with-step{margin-bottom:0;border-bottom:0;border-radius:10px 10px 0 0;padding-bottom:12px}.step-head-merged{margin-top:0;border-top:1px solid #eee;border-radius:0 0 10px 10px;padding-top:14px}
+.project-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #ddd;margin:12px 0 0;padding:0}.project-tabs a{display:flex;align-items:center;gap:8px;padding:11px 14px;margin-bottom:-1px;border-bottom:3px solid transparent;color:#555;text-decoration:none;white-space:nowrap}.project-tabs a[aria-current=page]{border-color:#a52c35;color:#a52c35;font-weight:700}.project-tabs-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#eee;color:#555;font-size:12px}.project-tabs a[aria-current=page] .project-tabs-count{background:#f8e8e9;color:#8e252d}.project-table th{font-size:13px;color:#666;font-weight:650}.project-table td{vertical-align:middle}.project-name{font-weight:700}.project-name a{color:#26272b;text-decoration:none}.project-name a:hover{text-decoration:underline;color:#a52c35}.project-status{white-space:nowrap}.project-progress{min-width:180px}.project-progress progress{display:block;margin-bottom:4px}.project-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;white-space:nowrap}.project-actions .delete-link{border:0;padding:6px;color:#777}.project-empty{padding:22px!important;text-align:center;color:#666}
+@media(max-width:700px){.project-progress{min-width:145px}}
+.project-title{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}.project-title a{font-size:14px;font-weight:600;text-decoration:none}.project-title-separator{color:#aaa}.project-overview-line{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.project-description-toggle{flex:0 0 auto;padding:4px 0;border:0;background:transparent;color:#65676d;font-size:13px;font-weight:650;white-space:nowrap}.project-description-toggle:after{content:'⌄';margin-left:6px}.project-description-toggle[aria-expanded=true]:after{content:'⌃'}.project-description-content{padding:10px 0;border-top:1px solid #eee}.project-description-content[hidden]{display:none}.project-description-content p:last-child{margin-bottom:0}.project-progress-summary{flex:1 1 320px;min-width:260px}.project-progress-summary progress{display:block;margin-bottom:4px}.project-next{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:12px}.project-next small{min-width:0}.project-next a{white-space:nowrap}@media(max-width:650px){.project-progress-summary{width:100%;min-width:0}.project-next{align-items:flex-start;flex-direction:column;gap:8px}}
 </style></head>
 <body data-turbo="false">
 <main>
-<header>
-<h1>Rails4Business <small> / Sviluppo</small>
-</h1><small>Locale · docs_rails4b</small>
-</header>
 <% if @bozza %>
 <% progetto = @avanzamenti.fetch(@bozza) %>
-<section class="project-head">
-<h2><%= progetto.titolo %></h2>
-<progress max="100" value="<%= progetto.percentuale %>"></progress>
-<div class="spread"><small><%= progetto.percentuale %>% · <%= progetto.steps_completati %>/<%= progetto.steps_totali %> step · <%= progetto.fasi_completate %>/<%= progetto.fasi_totali %> fasi</small><small><%= progetto.tempo_totale %> min</small></div>
-<p><small>Prossima attività: <%= progetto.prossimo %></small></p>
-<%= link_to 'Riprendi lavoro →', root_path(bozza:@bozza,riprendi:1) %>
-</section>
-<nav aria-label="Percorso"><%= link_to 'Progetti', root_path %> › <%= link_to '1 · Bozza', root_path(bozza:@bozza,vista:'bozza') %>
+<% candidato = @vista == 'yaml' && !@piano ? @piani.find { |x| x.nome == @bozza } : nil %>
+<% indice_step = @step ? @piano.steps.index { |s| s.id == @step.id }.to_i + 1 : nil %>
+<% descrizione_progetto = @testo_bozza.lines.drop(1).join.sub(/\A\s*##\s+[^\n]+\n+/, '').strip %>
+<% end %>
+<header class="topbar">
+<span class="brand">rails4b</span>
+<% if @bozza %><nav class="breadcrumb" aria-label="Percorso"><%= link_to 'Progetti', root_path %> › <%= link_to '1 · Bozza', root_path(bozza:@bozza,vista:'bozza') %>
 <% if @vista != 'bozza' || @piano %> › <%= link_to '2 · Prompt YAML', root_path(bozza:@bozza,vista:'prompt') %><% end %>
-<% if @vista == 'yaml' || @piano %> › <%= link_to '3 · Piano YAML', root_path(bozza:@bozza,vista:'yaml') %><% end %>
-<% if @piano %> › <%= link_to 'Pianificazione', root_path(piano:@piano.nome) %><% end %>
-<% if @step %> › <%= link_to "#{@step.id} · #{@step.dati['titolo']}", root_path(piano:@piano.nome,step:@step.id) %><% end %>
-<% if @step && @fase %> › <span aria-current="page"><%= progetto.fasi.find { |f| f['id'] == @fase }.fetch('titolo') %></span><% end %></nav>
+<% if @vista == 'yaml' || @piano %> › <%= link_to '3 · Step proposti', root_path(bozza:@bozza,vista:'yaml') %><% end %>
+<% if @step %> › <%= link_to "4.#{indice_step} · #{@step.dati['titolo']}", root_path(piano:@piano.nome,step:@step.id) %><% end %>
+<% if @step && @fase %>
+  <% indice_fase = Rails4bAiFlow::Piano::FASI.index(@fase) %>
+  <% numero_fase = indice_fase.zero? ? "4.#{indice_step}" : "4.#{indice_step}.#{indice_fase}" %>
+  › <span aria-current="page"><%= numero_fase %> · <%= progetto.fasi.find { |f| f['id'] == @fase }.fetch('titolo') %></span>
+<% end %>
+<% if !@piano && @vista == 'bozza' %><span aria-hidden="true">›</span><span class="nav-continue"><%= link_to 'Prosegui al prompt →', root_path(bozza:@bozza,vista:'prompt') %></span>
+<% elsif !@piano && @vista == 'prompt' %><span aria-hidden="true">›</span><span class="nav-continue"><%= link_to 'Passa al piano YAML →', root_path(bozza:@bozza,vista:'yaml') %></span>
+<% elsif !@piano && @vista == 'yaml' && @collegato && (piano_collegato = @piani.find { |p| p.nome == @bozza && p.dati['bozza_impronta'] }) %><span aria-hidden="true">›</span><span class="nav-continue"><%= link_to 'Apri piano →', root_path(piano:piano_collegato.nome) %></span><% end %></nav><% end %>
+</header>
+<% if @bozza %>
+<section class="project-head<%= ' project-head-with-step' if @step %>">
+<h2 class="project-title"><%= link_to '← Progetti', root_path %><span class="project-title-separator">|</span><span><%= progetto.titolo %></span></h2>
+<% if candidato %>
+  <% stato_piano = if !candidato.dati['bozza_impronta'] then 'Da verificare e approvare'
+    elsif !candidato.bozza_coerente? then 'Coerenza da verificare' end %>
+  <% if stato_piano %><span class="plan-status"><%= stato_piano %></span><% end %>
+<% end %>
+<div class="project-overview-line">
+  <button type="button" class="project-description-toggle" aria-expanded="false" aria-controls="project-description-content">Descrizione progetto</button>
+  <div class="project-progress-summary">
+    <progress max="100" value="<%= progetto.percentuale %>"></progress>
+    <div class="spread"><small><%= progetto.percentuale %>% · <%= progetto.steps_completati %>/<%= progetto.steps_totali %> step · <%= progetto.fasi_completate %>/<%= progetto.fasi_totali %> fasi</small><small><%= Rails4bAiFlow::Piano.durata(progetto.tempo_totale) %></small></div>
+  </div>
+</div>
+<div id="project-description-content" class="project-description-content" hidden><%= simple_format(descrizione_progetto) %></div>
+<div class="project-next"><small>Prossima attività: <%= progetto.prossimo %></small><%= link_to 'Riprendi lavoro →', root_path(bozza:@bozza,riprendi:1) %></div>
+</section>
 <% end %>
 <% if !@bozza %>
-<section><h2>Progetti</h2>
+<section>
+<div class="project-toolbar"><h2>Progetti</h2><button type="button" id="apri-bozza">+ Nuovo progetto</button></div>
 <% @errori.each do |errore| %><p><%= errore %></p><% end %>
 <% if @legacy.any? %><p>Ci sono <%= @legacy.size %> piani precedenti da migrare.</p><%= button_to 'Migra piani precedenti', migra_path %><% end %>
-<div class="actions"><button type="button" id="apri-bozza">+ Nuovo progetto</button></div>
-<dialog id="modal-bozza"><h2>Nuovo progetto</h2><%= form_with url: bozza_path, local:true do |f| %><label>Titolo del progetto <%= f.text_field :titolo, required:true %></label><label>Descrizione della bozza <%= f.text_area :descrizione, required:true, rows:6 %></label><%= f.submit 'Crea progetto' %> <button type="button" class="secondary" id="chiudi-bozza">Annulla</button><% end %></dialog>
-<% if @bozze.empty? %><p>Nessun progetto. Crea il primo progetto per iniziare.</p><% end %>
-<div class="table-wrap"><table><thead><tr><th>Progetto</th><th>Avanzamento</th><th>Azioni</th></tr></thead><tbody>
-<% @bozze.each do |nome| %><% a = @avanzamenti.fetch(nome) %><tr><td><%= link_to a.titolo, root_path(bozza:nome,riprendi:1) %><br><small><%= a.prossimo %></small></td><td><progress max="100" value="<%= a.percentuale %>"></progress><small><%= a.percentuale %>% · <%= a.steps_completati %>/<%= a.steps_totali %> step · <%= a.tempo_totale %> min</small></td><td><%= link_to 'Elimina progetto', impatto_path(nome:nome,tipo:'bozza',operazione:'elimina'), class:'delete-link' %></td></tr><% end %></tbody></table></div></section>
+<dialog id="modal-bozza"><h2>Nuovo progetto</h2><%= form_with url: bozza_path, local:true do |f| %><label>Titolo del progetto <%= f.text_field :titolo, required:true, autofocus:true %></label><label>Descrizione della bozza <%= f.text_area :descrizione, required:true, rows:6 %></label><div class="modal-actions"><%= f.submit 'Crea progetto' %> <button type="button" class="secondary" id="chiudi-bozza">Annulla</button></div><% end %></dialog>
+<nav class="project-tabs" aria-label="Filtra progetti">
+  <% [['da_realizzare','Da realizzare'],['aperti','Aperti'],['chiusi','Chiusi']].each do |chiave, titolo| %>
+    <%= link_to safe_join([titolo, content_tag(:span, @conteggi_schede[chiave], class:'project-tabs-count')], ' '), root_path(scheda:chiave), aria: (@scheda == chiave ? {current:'page'} : {}) %>
+  <% end %>
+</nav>
+<% if @bozze.empty? %>
+  <p class="project-empty">Nessun progetto nella scheda “<%= {'da_realizzare'=>'Da realizzare','aperti'=>'Aperti','chiusi'=>'Chiusi'}.fetch(@scheda) %>”.</p>
+<% else %>
+<div class="table-wrap">
+<table class="project-table"><thead><tr><th>Progetto</th><th>Stato</th><th>Avanzamento</th><th>Azioni</th></tr></thead><tbody>
+<% @bozze.each do |nome| %>
+  <% a = @avanzamenti.fetch(nome) %>
+  <% stato_classe = case a.stato
+     when 'Sessione in corso' then 'status-active'
+     when 'Piano YAML da correggere' then 'status-error'
+     when 'Piano da verificare','Coerenza da verificare','Pronto per il prompt' then 'status-ready'
+     when 'Completato' then 'status-complete'
+     else ''
+  end %>
+  <tr>
+    <td class="project-name"><%= link_to a.titolo, root_path(bozza:nome,riprendi:1) %><br><small><%= a.prossimo %></small></td>
+    <td class="project-status"><span class="status-badge <%= stato_classe %>"><%= a.stato %></span></td>
+    <td class="project-progress"><progress max="100" value="<%= a.percentuale %>" aria-label="Avanzamento <%= a.titolo %>"></progress><small><%= a.percentuale %>% · <%= a.steps_completati %>/<%= a.steps_totali %> step · <%= a.tempo_totale %> min</small></td>
+    <td><div class="project-actions">
+      <%= link_to 'Elimina', impatto_path(nome:nome,tipo:'bozza',operazione:'elimina'), class:'delete-link', aria: {label:"Elimina progetto #{a.titolo}"} %>
+      <%= link_to 'Continua →', root_path(bozza:nome,riprendi:1), class:'continue-link' %>
+    </div></td>
+  </tr>
+<% end %>
+</tbody></table>
+</div>
+<% end %>
+</section>
 <details><summary>Cestino (<%= @cestino.size %>)</summary><% @cestino.each do |key,m| %><p><%= m['tipo'] %> · <%= m['nome'] %> <%= m['id'] %></p><%= button_to 'Recupera', recupera_path(chiave:key), class:'secondary' %><% end %></details>
 <% elsif !@piano %>
 <% if @vista == 'bozza' %>
 <details open class="fase"><summary><span class="num">1</span> Bozza</summary><div class="phase-body">
-<div class="actions"><%= link_to 'Elimina progetto', impatto_path(nome:@bozza,tipo:'bozza',operazione:'elimina'), class:'delete-link' %></div>
-<pre><%= @testo_bozza %></pre><details class="subpanel"><summary>Modifica bozza</summary><%= form_with url: impatto_path(nome:@bozza,tipo:'bozza',operazione:'bozza'),local:true do |f| %><%= f.text_area :testo,value:@testo_bozza,rows:8 %><%= f.submit 'Analizza e salva' %><% end %></details>
-<label>Percorso relativo<input id="percorso-bozza" readonly value="docs_rails4b/bozze/<%= @bozza %>.md"></label><button type="button" class="secondary" data-copy="percorso-bozza">Copia percorso</button>
-<p><%= link_to 'Prosegui al prompt →', root_path(bozza:@bozza,vista:'prompt') %></p>
+<div class="draft-toolbar">
+  <small>Markdown · modifica prima di generare il piano</small>
+  <div class="draft-toolbar-actions">
+    <% if @modifica_bozza %>
+      <%= link_to 'Annulla', root_path(bozza:@bozza,vista:'bozza'), class:'delete-link' %>
+    <% else %>
+      <%= link_to 'Modifica bozza', root_path(bozza:@bozza,vista:'bozza',modifica:'1'), class:'continue-link' %>
+      <%= link_to 'Elimina progetto', impatto_path(nome:@bozza,tipo:'bozza',operazione:'elimina'), class:'delete-link' %>
+    <% end %>
+  </div>
+</div>
+<% if @modifica_bozza %>
+<%= form_with url: impatto_path(nome:@bozza,tipo:'bozza',operazione:'bozza'),local:true do |f| %>
+  <label for="bozza-testuale">Contenuto della bozza</label>
+  <%= f.text_area :testo,value:@testo_bozza,id:'bozza-testuale',class:'draft-editor',rows:18,spellcheck:true %>
+  <div class="draft-editor-actions">
+    <%= link_to 'Annulla', root_path(bozza:@bozza,vista:'bozza'), class:'delete-link' %>
+    <%= f.submit 'Analizza modifiche' %>
+  </div>
+<% end %>
+<% else %>
+<div class="draft-view"><pre><%= @testo_bozza %></pre></div>
+<label class="path-label" for="percorso-bozza"><span>Percorso relativo</span></label>
+<div class="path-copy">
+  <input id="percorso-bozza" readonly value="docs_rails4b/bozze/<%= @bozza %>.md">
+  <button type="button" class="secondary" data-copy="percorso-bozza">Copia percorso</button>
+</div>
+<% end %>
 </div></details>
 <% elsif @vista == 'prompt' %>
 <details open class="fase"><summary><span class="num">2</span> Prompt per il piano</summary><div class="phase-body">
 <p>Incolla questo ordine in VS Code. Nessuna AI viene avviata automaticamente.</p>
-<textarea id="prompt-bozza" readonly rows="10"><%= @prompt_bozza %></textarea><div class="actions"><button type="button" data-copy="prompt-bozza">Copia prompt</button><%= link_to 'Passa al piano YAML →', root_path(bozza:@bozza,vista:'yaml') %></div>
+<textarea id="prompt-bozza" readonly rows="10"><%= @prompt_bozza %></textarea><div class="actions"><button type="button" data-copy="prompt-bozza">Copia prompt</button></div>
 </div></details>
 <% else %>
-<details open class="fase"><summary><span class="num">3</span> Piano YAML</summary><div class="phase-body">
-<% candidato = @piani.find { |x| x.nome == @bozza } %>
-<% if candidato %><h2>Contenuto del piano YAML</h2><p><%= candidato.dati['descrizione'] %></p><pre><%= YAML.dump(candidato.dati.slice('titolo','descrizione').merge('steps'=>candidato.dati['steps'].map { |s| s.slice('id','titolo','descrizione','stima_minuti') })) %></pre>
-<% if candidato.dati['bozza_impronta'] && !candidato.bozza_coerente? %><p>La bozza è cambiata. Verifica prima la coerenza.</p><%= button_to 'Riconferma coerenza', impatto_path(nome:@bozza,tipo:'piano',operazione:'riconferma') %><% end %><% end %>
-<% if @collegato %><% p = @piani.find { |x| x.nome == @bozza } %><% if !p %><p>Il piano YAML non è valido. Correggilo in VS Code oppure spostalo nel cestino.</p><%= link_to 'Elimina piano non valido', impatto_path(nome:@bozza,tipo:'piano',operazione:'elimina'), class:'delete-link' %><% elsif p.dati['bozza_impronta'] %><%= link_to 'Apri piano', root_path(piano:@bozza) %><% else %><%= button_to 'Approva piano YAML generato', importa_path(bozza:@bozza) %><% end %><% else %>
-<%= form_with url: importa_path(bozza:@bozza), multipart:true,local:true do |f| %><%= f.file_field :file,accept:'.yml',required:true %> <%= f.submit 'Carica e approva piano YAML' %><% end %><% end %><p><%= link_to 'Aggiorna dopo il lavoro AI', root_path(bozza:@bozza,vista:'yaml') %></p>
+<details open class="fase"><summary><span class="num">3</span><span class="phase-title">Step proposti</span><% if candidato %><small class="phase-summary-metrics"><strong><%= candidato.dati['steps'].size %></strong> step · <strong><%= Rails4bAiFlow::Piano.durata(candidato.dati['steps'].sum { |s| s['stima_minuti'].to_i }) %></strong> stimati</small><% end %></summary><div class="phase-body">
+<% if candidato %>
+<% if candidato.dati['steps'].empty? %>
+  <p class="plan-empty">Il piano non contiene ancora step. Aggiungi almeno uno step nel YAML e ricarica il piano prima di approvarlo.</p>
+<% elsif @collegato && !candidato.dati['bozza_impronta'] %>
+  <% impronta_piano = Digest::SHA256.file(candidato.path).hexdigest %>
+  <%= form_with url: importa_path(bozza:@bozza), local:true, id:'revisione-piano' do |f| %>
+    <%= f.hidden_field :testo, id:'revisione-testo' %>
+    <%= f.hidden_field :revisionati, id:'revisione-step-esaminati' %>
+    <%= f.hidden_field :impronta, value:impronta_piano %>
+    <div id="revisione-step" data-progetto="<%= @bozza %>" data-impronta="<%= impronta_piano %>" data-titolo="<%= candidato.dati['titolo'] %>" data-descrizione="<%= candidato.dati['descrizione'].to_json %>">
+      <p class="review-help">Esamina uno step alla volta. Puoi correggere titolo, descrizione o stima, oppure rimuovere lo step. Le modifiche restano nel browser fino all’approvazione.</p>
+      <p class="review-count" id="revisione-contatore" aria-live="polite"></p>
+      <div class="plan-steps">
+      <% candidato.dati['steps'].each_with_index do |step, index| %>
+        <article id="step-yaml-<%= step['id'] %>" class="plan-step review-step" data-review-step data-step-id="<%= step['id'] %>" <%= 'hidden' unless index.zero? %>>
+          <span class="plan-step-number" data-step-number><%= index + 1 %></span>
+          <div class="review-step-fields">
+            <span class="plan-step-id"><%= step['id'] %> · ID stabile</span>
+            <label>Titolo<input type="text" data-step-title value="<%= step['titolo'] %>" required maxlength="200" disabled></label>
+            <label>Descrizione<textarea data-step-description rows="4" disabled><%= step['descrizione'] %></textarea></label>
+            <label>Stima in minuti<input type="number" data-step-estimate value="<%= step['stima_minuti'].to_i %>" min="0" step="1" required disabled></label>
+            <small><%= Rails4bAiFlow::Piano.durata(step['stima_minuti']) %> stimati</small>
+          </div>
+          <div class="review-step-actions">
+            <span class="review-state" data-review-state>Da esaminare</span>
+            <button type="button" data-review-step-button>Approva step</button>
+            <button type="button" class="secondary" data-edit-step>Modifica</button>
+            <button type="button" class="secondary" data-save-step hidden>Salva modifica</button>
+            <button type="button" class="secondary" data-cancel-edit hidden>Annulla modifica</button>
+            <button type="button" class="secondary" data-remove-step>Elimina</button>
+          </div>
+        </article>
+      <% end %>
+      </div>
+      <div class="review-navigation"><button type="button" class="secondary" id="revisione-precedente">← Precedente</button><button type="button" id="revisione-successivo">Successivo →</button></div>
+      <div class="review-approval">
+        <label><input type="checkbox" id="conferma-revisione" name="conferma_revisione" value="1" required> Ho esaminato tutti gli step e approvo il piano.</label>
+        <%= f.submit 'Approva piano e vai alla pianificazione →', id:'approva-piano', disabled:true %>
+      </div>
+    </div>
+  <% end %>
+  <noscript><p class="plan-error">Per la revisione guidata e l’approvazione è necessario attivare JavaScript.</p></noscript>
+<% else %>
+  <div class="plan-steps">
+  <% candidato.dati['steps'].each_with_index do |step, index| %>
+    <article id="step-yaml-<%= step['id'] %>" class="plan-step" data-yaml-step>
+      <span class="plan-step-number"><%= index + 1 %></span>
+      <div data-yaml-view><h3><%= step['titolo'] %></h3><span class="plan-step-id"><%= step['id'] %></span><% if step['descrizione'].present? %><p><%= step['descrizione'] %></p><% end %></div>
+      <div class="yaml-step-actions" data-yaml-actions>
+        <span class="plan-step-estimate"><%= Rails4bAiFlow::Piano.durata(step['stima_minuti']) %> stimati</span>
+        <% step_modello = candidato.step(step['id']) %>
+        <% if step_modello.ok?('pianificazione') %><span class="yaml-step-approved">Approvato ✓</span>
+        <% else %><%= button_to 'Approva', step_yaml_path, params:{piano:@bozza,step:step['id'],operazione:'approva'} %><% end %>
+        <button type="button" class="secondary" data-yaml-edit>Modifica</button>
+        <%= link_to 'Elimina', impatto_path(nome:@bozza,tipo:'step',id:step['id'],operazione:'elimina'), class:'delete-link' %>
+      </div>
+      <div class="yaml-step-editor" data-yaml-editor hidden>
+        <%= form_with url:step_yaml_path, local:true do |f| %>
+          <%= f.hidden_field :piano, value:@bozza %><%= f.hidden_field :step, value:step['id'] %><%= f.hidden_field :operazione, value:'modifica' %>
+          <label>Titolo <%= f.text_field :titolo, value:step['titolo'], required:true, maxlength:200 %></label>
+          <label>Descrizione <%= f.text_area :descrizione, value:step['descrizione'], rows:4 %></label>
+          <label>Stima in minuti <%= f.number_field :stima_minuti, value:step['stima_minuti'].to_i, min:0, step:1, required:true %></label>
+          <div class="yaml-step-editor-actions"><button type="button" class="secondary" data-yaml-cancel>Annulla</button><%= f.submit 'Salva modifica' %></div>
+        <% end %>
+      </div>
+    </article>
+  <% end %>
+  </div>
+<% end %>
+<div class="plan-file">
+  <label class="path-label" for="percorso-piano"><span>File YAML originale</span></label>
+  <div class="path-copy">
+    <input id="percorso-piano" readonly value="docs_rails4b/piani/<%= candidato.nome %>.yml">
+    <button type="button" class="secondary" data-copy="percorso-piano">Copia percorso</button>
+  </div>
+  <small>Apri questo file nell’editor per consultare il contenuto originale.</small>
+</div>
+<% end %>
+<div class="plan-actions">
+<% if @collegato %>
+  <% if !candidato %>
+    <p class="plan-error">Il file YAML non è valido. Correggilo in VS Code oppure spostalo nel cestino.</p>
+    <%= link_to 'Elimina piano non valido', impatto_path(nome:@bozza,tipo:'piano',operazione:'elimina'), class:'delete-link' %>
+  <% elsif candidato.dati['bozza_impronta'] %>
+    <% unless candidato.bozza_coerente? %><p class="plan-error">La bozza è cambiata. Verifica nuovamente la coerenza prima di proseguire.</p><%= button_to 'Riconferma coerenza', impatto_path(nome:@bozza,tipo:'piano',operazione:'riconferma') %><% end %>
+    <%= link_to 'Apri piano', root_path(piano:@bozza), class:'continue-link' %>
+  <% else %>
+    <p>Esamina tutti gli step nella revisione guidata qui sopra per approvare il piano.</p>
+  <% end %>
+<% else %>
+  <p>Non trovi il file nella cartella del progetto? Puoi caricare qui il piano YAML generato.</p>
+  <%= form_with url: importa_path(bozza:@bozza), multipart:true,local:true do |f| %><%= f.file_field :file,accept:'.yml',required:true %> <%= f.submit 'Carica e approva piano YAML' %><% end %>
+<% end %>
+<%= link_to 'Ricarica piano YAML dopo modifiche al file', root_path(bozza:@bozza,vista:'yaml') %>
+</div>
 </div></details>
 <% end %>
 <% elsif !@step %>
-<details open class="fase"><summary><span class="num">4</span> Pianificazione</summary><div class="phase-body"><h2>Step del piano</h2><p><%= @piano.dati['descrizione'] %></p><progress max="100" value="<%= @piano.percentuale %>"></progress><small><%= @piano.percentuale %>% · <%= @avanzamenti.fetch(@piano.nome).steps_completati %>/<%= @piano.steps.size %> step · <%= @piano.minuti_totali %> min</small>
-<p><%= link_to 'Riprendi sviluppo →', root_path(bozza:@piano.nome,riprendi:1) %></p>
-<% unless @piano.bozza_coerente? %><p>La bozza è cambiata. Verifica la coerenza del piano.</p><%= button_to 'Riconferma coerenza', impatto_path(nome:@piano.nome,tipo:'piano',operazione:'riconferma') %><% end %>
-<div class="actions"><%= button_to 'Genera documenti mancanti', genera_path(piano:@piano.nome),class:'secondary' %><%= link_to 'Elimina piano', impatto_path(nome:@piano.nome,tipo:'piano',operazione:'elimina'),class:'delete-link' %></div>
-<table><thead><tr><th>Step</th><th>Fasi</th><th>Tempo</th><th></th></tr></thead><tbody><% @piano.steps.each do |s| %><tr><td><%= link_to "#{s.id} · #{s.dati['titolo']}", root_path(piano:@piano.nome,step:s.id) %><br><small><%= s.dati['descrizione'] %></small></td><td><progress max="7" value="<%= s.completate %>"></progress><small><%= s.completate %>/7</small></td><td><progress max="<%= [s.dati['stima_minuti'],1].max %>" value="<%= s.minuti_totali %>"></progress><small><%= s.minuti_totali %>/<%= s.dati['stima_minuti'] %> min</small></td><td><%= link_to 'Elimina', impatto_path(nome:@piano.nome,tipo:'step',id:s.id,operazione:'elimina'),class:'delete-link' %></td></tr><% end %></tbody></table>
-<details class="subpanel"><summary>Modifica piano · aggiungi o riordina step</summary><p><small>Modifica descrizione, ordine e stime nel YAML. Il titolo del progetto si modifica nella bozza. Mantieni gli ID esistenti; usa nuovi ID per aggiungere step. Elimina separatamente.</small></p><%= form_with url: impatto_path(nome:@piano.nome,tipo:'piano',operazione:'modifica'),local:true do |f| %><%= f.text_area :testo,value:YAML.dump(@piano.dati.slice('titolo','descrizione').merge('steps'=>@piano.dati['steps'].map { |s| s.slice('id','titolo','descrizione','stima_minuti') })),rows:14 %><%= f.submit 'Analizza modifiche' %><% end %></details>
-</div></details>
+<section class="plan-workspace">
+  <h2>Percorso del piano</h2>
+  <% steps_piano = @piano.steps %>
+  <% step_selezionato = steps_piano.find(&:sessione_aperta) || steps_piano.find { |s| s.completate < Rails4bAiFlow::Piano::FASI.size } || steps_piano.first %>
+  <% if steps_piano.empty? %>
+    <p class="plan-empty">Il piano non contiene step.</p>
+  <% else %>
+    <nav class="step-timeline" aria-label="Step del piano" data-step-timeline>
+      <div class="step-timeline-track">
+      <% steps_piano.each_with_index do |s, index| %>
+        <% stato_timeline = s.sessione_aperta ? 'is-active' : s.completate == Rails4bAiFlow::Piano::FASI.size ? 'is-complete' : '' %>
+        <button type="button" class="step-timeline-item <%= stato_timeline %>" data-step-target="dettaglio-step-<%= s.id %>" aria-controls="dettaglio-step-<%= s.id %>" aria-selected="<%= s == step_selezionato %>">
+          <span class="step-timeline-number"><%= s.completate == Rails4bAiFlow::Piano::FASI.size ? '✓' : index + 1 %></span>
+          <span class="step-timeline-title"><%= s.dati['titolo'] %></span>
+        </button>
+      <% end %>
+      </div>
+    </nav>
+    <div class="step-details">
+      <% steps_piano.each_with_index do |s, index| %>
+        <article id="dettaglio-step-<%= s.id %>" class="step-detail" data-step-detail <%= 'hidden' unless s == step_selezionato %>>
+          <div class="step-detail-head">
+            <div><small>Step <%= index + 1 %> · <%= s.id %></small><h3><%= s.dati['titolo'] %></h3></div>
+            <span class="status-badge <%= s.sessione_aperta ? 'status-active' : s.completate == 7 ? 'status-complete' : 'status-ready' %>"><%= s.sessione_aperta ? 'In corso' : s.completate == 7 ? 'Completato' : 'Da continuare' %></span>
+          </div>
+          <p><%= s.dati['descrizione'] %></p>
+          <progress max="7" value="<%= s.completate %>"></progress>
+          <div class="spread"><small><%= s.completate %>/7 fasi</small><small><%= s.minuti_totali %>/<%= s.dati['stima_minuti'] %> min</small></div>
+          <div class="step-detail-actions">
+            <%= link_to(s.sessione_aperta ? 'Riprendi step →' : s.completate == 7 ? 'Consulta step →' : 'Apri step →', root_path(piano:@piano.nome,step:s.id), class:'continue-link') %>
+            <%= link_to 'Elimina', impatto_path(nome:@piano.nome,tipo:'step',id:s.id,operazione:'elimina'), class:'delete-link' %>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+  <% unless @piano.bozza_coerente? %><p class="plan-error">La bozza è cambiata. Verifica la coerenza del piano.</p><%= button_to 'Riconferma coerenza', impatto_path(nome:@piano.nome,tipo:'piano',operazione:'riconferma') %><% end %>
+  <details class="subpanel plan-management"><summary>Gestione piano</summary>
+    <p><small>Modifica descrizione, ordine e stime nel YAML. Il titolo del progetto si modifica nella bozza. Mantieni gli ID esistenti; usa nuovi ID per aggiungere step. Elimina gli step separatamente.</small></p>
+    <%= form_with url: impatto_path(nome:@piano.nome,tipo:'piano',operazione:'modifica'),local:true do |f| %><%= f.text_area :testo,value:YAML.dump(@piano.dati.slice('titolo','descrizione').merge('steps'=>@piano.dati['steps'].map { |s| s.slice('id','titolo','descrizione','stima_minuti') })),rows:14 %><%= f.submit 'Analizza modifiche' %><% end %>
+    <%= link_to 'Elimina piano', impatto_path(nome:@piano.nome,tipo:'piano',operazione:'elimina'), class:'delete-link' %>
+  </details>
+</section>
 <% else %>
-<section class="step-head">
-  <h2><%= @step.dati['titolo'] %></h2>
+<section class="step-head step-head-merged">
+<nav class="step-timeline" aria-label="Step del piano" data-step-nav>
+  <div class="step-timeline-track">
+    <% @piano.steps.each_with_index do |s, index| %>
+      <% stato_timeline = s.sessione_aperta ? 'is-active' : s.completate == Rails4bAiFlow::Piano::FASI.size ? 'is-complete' : '' %>
+      <a href="<%= root_path(piano:@piano.nome,step:s.id) %>" class="step-timeline-item <%= stato_timeline %>" <% if @step.id == s.id %>aria-current="step"<% end %>>
+        <span class="step-timeline-number">4.<%= index + 1 %></span>
+        <span class="step-timeline-title"><%= s.dati['titolo'] %></span>
+      </a>
+    <% end %>
+  </div>
+</nav>
+  <h2><span class="step-title-number">4.<%= indice_step %></span> · <%= @step.dati['titolo'] %></h2>
   <p><%= @step.dati['descrizione'] %></p>
   <progress max="7" value="<%= @step.completate %>"></progress>
   <div class="spread"><small><%= @step.completate %>/7 fasi</small><small><%= @step.minuti_totali %> min totali</small></div>
@@ -79,9 +307,10 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
 <% labels = @avanzamenti.fetch(@piano.nome).fasi.to_h { |f| [f['id'],[f['titolo'],f['ambiente']]] } %>
 <% if @step.completate > 0 %>
 <nav class="phase-crumb" aria-label="Fasi completate">
-  <% labels.each do |fase, label| %>
+  <% labels.each_with_index do |(fase, label), indice_fase| %>
     <% if @step.ok?(fase) %>
-      <%= link_to "✓ #{label[0]}", root_path(piano: @piano.nome, step: @step.id, fase: fase), class: (@fase == fase ? 'selected' : nil) %><span aria-hidden="true">›</span>
+      <% numero_fase = indice_fase.zero? ? "4.#{indice_step}" : "4.#{indice_step}.#{indice_fase}" %>
+      <%= link_to "✓ #{numero_fase} · #{label[0]}", root_path(piano: @piano.nome, step: @step.id, fase: fase), class: (@fase == fase ? 'selected' : nil) %><span aria-hidden="true">›</span>
     <% end %>
   <% end %>
 </nav>
@@ -90,8 +319,9 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
 <% labels.each_with_index do |(fase, label), i| %>
   <% next if @step.ok?(fase) && @fase != fase %>
   <% pronta = i == 0 || @step.ok?(Rails4bAiFlow::Piano::FASI[i-1]) %>
+  <% numero_fase = i.zero? ? "4.#{indice_step}" : "4.#{indice_step}.#{i}" %>
   <details class="fase" name="fasi" <%= 'open' if @fase == fase %>>
-    <summary><span class="num"><%= i+4 %></span><span class="phase-title"><%= label[0] %></span><small class="phase-state"><%= @step.ok?(fase) ? 'OK' : @step.sessione_aperta(fase) ? 'In corso' : !pronta ? 'In attesa' : @step.sessioni(fase).any? ? 'In pausa' : 'Da iniziare' %></small></summary>
+    <summary><span class="num"><%= numero_fase %></span><span class="phase-title"><%= label[0] %></span><small class="phase-state"><%= @step.ok?(fase) ? 'OK' : @step.sessione_aperta(fase) ? 'In corso' : !pronta ? 'In attesa' : @step.sessioni(fase).any? ? 'In pausa' : 'Da iniziare' %></small></summary>
     <div class="phase-body">
       <p class="muted"><%= label[1] %></p>
       <% if fase == 'pianificazione' %>
@@ -116,12 +346,250 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
   </details>
 <% end %>
 <% end %>
+<footer class="app-footer">
+  <small class="app-footer-meta">Locale · docs_rails4b</small>
+  <% if flash[:alert].present? %><p class="flash-alert" role="alert"><%= flash[:alert] %></p><% end %>
+</footer>
 </main>
 <script>
+const breadcrumb = document.querySelector('.breadcrumb');
+if (breadcrumb) requestAnimationFrame(() => { breadcrumb.scrollLeft = breadcrumb.scrollWidth; });
+const descrizioneToggle = document.querySelector('.project-description-toggle');
+const descrizioneContent = document.getElementById('project-description-content');
+descrizioneToggle?.addEventListener('click', () => {
+  const aperta = descrizioneToggle.getAttribute('aria-expanded') === 'true';
+  descrizioneToggle.setAttribute('aria-expanded', String(!aperta));
+  descrizioneContent.hidden = aperta;
+});
+const stepNav = document.querySelector('[data-step-nav]');
+const stepCorrente = stepNav?.querySelector('[aria-current="step"]');
+if (stepCorrente) requestAnimationFrame(() => stepCorrente.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'center'}));
 document.getElementById('apri-bozza')?.addEventListener('click', () => document.getElementById('modal-bozza').showModal());
 document.getElementById('chiudi-bozza')?.addEventListener('click', () => document.getElementById('modal-bozza').close());
 document.querySelectorAll('details.fase').forEach(el => el.addEventListener('toggle', () => { if(el.open) document.querySelectorAll('details.fase[open]').forEach(other => { if(other !== el) other.open = false; }); }));
-document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {const t=document.getElementById(btn.dataset.copy);try {await navigator.clipboard.writeText(t.value);btn.textContent='Copiato';}catch(e){t.select();btn.textContent=document.execCommand('copy')?'Copiato':'Selezionato: copia manualmente';}}));
+document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+  const target = document.getElementById(btn.dataset.copy);
+  let copiato = false;
+  try {
+    await navigator.clipboard.writeText(target.value);
+    copiato = true;
+  } catch (error) {
+    target.select();
+    copiato = document.execCommand('copy');
+  }
+  btn.textContent = copiato ? 'Copiato' : 'Seleziona e copia';
+  btn.classList.toggle('copied', copiato);
+  window.setTimeout(() => { btn.textContent = 'Copia percorso'; btn.classList.remove('copied'); }, 1800);
+}));
+const revisione = document.getElementById('revisione-step');
+if (revisione) {
+  const form = document.getElementById('revisione-piano');
+  const originale = Array.from(revisione.querySelectorAll('[data-review-step]'));
+  const originaliPerId = new Map(originale.map(card => [card.dataset.stepId, card]));
+  const chiave = `rails4b_ai_flow:revisione:${encodeURIComponent(revisione.dataset.progetto)}:${revisione.dataset.impronta}`;
+  let cards = originale.slice();
+  let esaminati = new Set();
+  const modificheInCorso = new Set();
+  const valoriSalvati = new Map();
+  let corrente = 0;
+  const avviso = document.createElement('p');
+  avviso.className = 'review-help';
+  avviso.setAttribute('role', 'status');
+  revisione.prepend(avviso);
+  const contatore = document.getElementById('revisione-contatore');
+  const precedente = document.getElementById('revisione-precedente');
+  const successivo = document.getElementById('revisione-successivo');
+  const conferma = document.getElementById('conferma-revisione');
+  const approva = document.getElementById('approva-piano');
+  const yaml = document.getElementById('revisione-testo');
+  const listaEsaminati = document.getElementById('revisione-step-esaminati');
+  const leggiCard = card => ({
+    id: card.dataset.stepId,
+    titolo: card.querySelector('[data-step-title]').value.trim(),
+    descrizione: card.querySelector('[data-step-description]').value,
+    stima_minuti: Number(card.querySelector('[data-step-estimate]').value)
+  });
+  const leggiCampi = card => ({
+    titolo: card.querySelector('[data-step-title]').value,
+    descrizione: card.querySelector('[data-step-description]').value,
+    stima_minuti: card.querySelector('[data-step-estimate]').value
+  });
+  const scriviCampi = (card, valori) => {
+    card.querySelector('[data-step-title]').value = valori.titolo;
+    card.querySelector('[data-step-description]').value = valori.descrizione;
+    card.querySelector('[data-step-estimate]').value = valori.stima_minuti;
+  };
+  const persisti = () => {
+    const stato = {steps: cards.map(leggiCard), esaminati: Array.from(esaminati)};
+    try {
+      sessionStorage.setItem(chiave, JSON.stringify(stato));
+      avviso.textContent = 'Bozza di revisione salvata in questa scheda del browser; il file YAML non è ancora stato modificato.';
+    } catch (error) {
+      avviso.textContent = 'Impossibile salvare la revisione nel browser. Puoi continuare, ma non ricaricare la pagina prima dell’approvazione.';
+    }
+    return stato;
+  };
+  const aggiorna = () => {
+    cards.forEach((card, index) => {
+      card.hidden = index !== corrente;
+      card.querySelector('[data-step-number]').textContent = index + 1;
+      const state = card.querySelector('[data-review-state]');
+      const button = card.querySelector('[data-review-step-button]');
+      const editing = modificheInCorso.has(card);
+      card.querySelector('[data-remove-step]').disabled = cards.length <= 1;
+      card.querySelectorAll('[data-step-title], [data-step-description], [data-step-estimate]').forEach(field => { field.disabled = !editing; });
+      card.querySelector('[data-edit-step]').hidden = editing;
+      card.querySelector('[data-save-step]').hidden = !editing;
+      card.querySelector('[data-cancel-edit]').hidden = !editing;
+      button.disabled = editing || esaminati.has(card.dataset.stepId);
+      const reviewed = esaminati.has(card.dataset.stepId);
+      state.textContent = editing ? 'Modifica in corso' : reviewed ? 'Approvato per la revisione' : 'Da esaminare';
+      state.classList.toggle('is-reviewed', reviewed);
+      button.textContent = reviewed ? 'Step approvato ✓' : 'Approva step';
+    });
+    const complete = cards.length > 0 && cards.every(card => esaminati.has(card.dataset.stepId) && !modificheInCorso.has(card));
+    contatore.textContent = cards.length
+      ? `Step ${corrente + 1} di ${cards.length} · ${esaminati.size}/${cards.length} esaminati`
+      : 'Il piano deve contenere almeno uno step.';
+    precedente.disabled = corrente === 0;
+    successivo.disabled = !cards.length || corrente >= cards.length - 1 || modificheInCorso.has(cards[corrente]) || !esaminati.has(cards[corrente]?.dataset.stepId);
+    conferma.disabled = !complete;
+    approva.disabled = !complete || !conferma.checked;
+  };
+  const salvaStato = () => {
+    const stato = persisti();
+    yaml.value = JSON.stringify({
+      titolo: revisione.dataset.titolo,
+      descrizione: JSON.parse(revisione.dataset.descrizione),
+      steps: stato.steps
+    });
+    listaEsaminati.value = JSON.stringify(stato.esaminati);
+  };
+  try {
+    const salvato = JSON.parse(sessionStorage.getItem(chiave) || 'null');
+    if (salvato && Array.isArray(salvato.steps) && Array.isArray(salvato.esaminati)) {
+      const idsOriginali = new Set(originaliPerId.keys());
+      const idsSalvati = salvato.steps.map(step => step.id);
+      if (idsSalvati.every(id => idsOriginali.has(id)) && new Set(idsSalvati).size === idsSalvati.length) {
+        cards = idsSalvati.map(id => originaliPerId.get(id));
+        originale.filter(card => !idsSalvati.includes(card.dataset.stepId)).forEach(card => card.remove());
+        salvato.steps.forEach(step => {
+          const card = originaliPerId.get(step.id);
+          card.querySelector('[data-step-title]').value = step.titolo;
+          card.querySelector('[data-step-description]').value = step.descrizione;
+          card.querySelector('[data-step-estimate]').value = step.stima_minuti;
+          revisione.querySelector('.plan-steps').append(card);
+        });
+        esaminati = new Set(salvato.esaminati.filter(id => idsSalvati.includes(id)));
+        avviso.textContent = 'Revisione temporanea ripristinata da questa scheda del browser.';
+      }
+    }
+  } catch (error) {
+    avviso.textContent = 'La revisione temporanea salvata non è leggibile; riparti dagli step originali.';
+    try { sessionStorage.removeItem(chiave); } catch (storageError) { avviso.textContent += ' La memoria del browser non è disponibile.'; }
+  }
+  cards.forEach(card => {
+    card.querySelectorAll('input, textarea').forEach(field => field.addEventListener('input', () => {
+      if (modificheInCorso.has(card)) {
+        conferma.checked = false;
+        aggiorna();
+        salvaStato();
+      }
+    }));
+    card.querySelector('[data-review-step-button]').addEventListener('click', () => {
+      if (modificheInCorso.has(card)) return;
+      if (!card.querySelector('[data-step-title]').reportValidity() || !card.querySelector('[data-step-estimate]').reportValidity()) return;
+      esaminati.add(card.dataset.stepId);
+      const prossimo = cards.findIndex((item, index) => index > corrente && !esaminati.has(item.dataset.stepId));
+      if (prossimo >= 0) corrente = prossimo;
+      aggiorna();
+      salvaStato();
+      if (prossimo >= 0) {
+        requestAnimationFrame(() => cards[corrente].scrollIntoView({behavior: 'smooth', block: 'center'}));
+      }
+    });
+    card.querySelector('[data-edit-step]').addEventListener('click', () => {
+      valoriSalvati.set(card, leggiCampi(card));
+      modificheInCorso.add(card);
+      aggiorna();
+      card.querySelector('[data-step-title]').focus();
+    });
+    card.querySelector('[data-save-step]').addEventListener('click', () => {
+      if (!card.querySelector('[data-step-title]').reportValidity() || !card.querySelector('[data-step-estimate]').reportValidity()) return;
+      esaminati.delete(card.dataset.stepId);
+      modificheInCorso.delete(card);
+      valoriSalvati.delete(card);
+      conferma.checked = false;
+      aggiorna();
+      salvaStato();
+    });
+    card.querySelector('[data-cancel-edit]').addEventListener('click', () => {
+      scriviCampi(card, valoriSalvati.get(card));
+      modificheInCorso.delete(card);
+      valoriSalvati.delete(card);
+      aggiorna();
+    });
+    card.querySelector('[data-remove-step]').addEventListener('click', () => {
+      if (!window.confirm(`Rimuovere lo step "${card.querySelector('[data-step-title]').value}" dal piano?`)) return;
+      const rimosso = cards.indexOf(card);
+      cards = cards.filter(item => item !== card);
+      esaminati.delete(card.dataset.stepId);
+      conferma.checked = false;
+      card.remove();
+      corrente = Math.max(0, Math.min(rimosso, cards.length - 1));
+      aggiorna();
+      salvaStato();
+    });
+  });
+  precedente.addEventListener('click', () => { if (corrente > 0) { corrente--; aggiorna(); } });
+  successivo.addEventListener('click', () => { if (!successivo.disabled) { corrente++; aggiorna(); } });
+  conferma.addEventListener('change', aggiorna);
+  form.addEventListener('submit', event => {
+    if (approva.disabled || !form.reportValidity()) { event.preventDefault(); return; }
+    const stato = persisti();
+    yaml.value = JSON.stringify({
+      titolo: revisione.dataset.titolo,
+      descrizione: JSON.parse(revisione.dataset.descrizione),
+      steps: stato.steps
+    });
+    listaEsaminati.value = JSON.stringify(stato.esaminati);
+  });
+  aggiorna();
+  salvaStato();
+}
+document.querySelectorAll('[data-yaml-step]').forEach(card => {
+  const vista = card.querySelector('[data-yaml-view]');
+  const azioni = card.querySelector('[data-yaml-actions]');
+  const editor = card.querySelector('[data-yaml-editor]');
+  const form = editor.querySelector('form');
+  card.querySelector('[data-yaml-edit]').addEventListener('click', () => {
+    vista.hidden = true;
+    azioni.hidden = true;
+    editor.hidden = false;
+    editor.querySelector('input[type="text"]').focus();
+  });
+  card.querySelector('[data-yaml-cancel]').addEventListener('click', () => {
+    form.reset();
+    editor.hidden = true;
+    vista.hidden = false;
+    azioni.hidden = false;
+  });
+});
+const timeline = document.querySelector('[data-step-timeline]');
+if (timeline) {
+  const pulsanti = Array.from(timeline.querySelectorAll('[data-step-target]'));
+  const dettagli = Array.from(document.querySelectorAll('[data-step-detail]'));
+  const selezionaStep = (pulsante, scorri = true) => {
+    pulsanti.forEach(item => item.setAttribute('aria-selected', String(item === pulsante)));
+    dettagli.forEach(dettaglio => { dettaglio.hidden = dettaglio.id !== pulsante.dataset.stepTarget; });
+    if (scorri) pulsante.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'center'});
+    if (history.replaceState) history.replaceState(null, '', `#${pulsante.dataset.stepTarget}`);
+  };
+  pulsanti.forEach(pulsante => pulsante.addEventListener('click', () => selezionaStep(pulsante)));
+  const daHash = pulsanti.find(pulsante => `#${pulsante.dataset.stepTarget}` === window.location.hash);
+  const iniziale = daHash || pulsanti.find(pulsante => pulsante.getAttribute('aria-selected') === 'true') || pulsanti[0];
+  if (iniziale) selezionaStep(iniziale, false);
+}
 const avvioPagina = Date.now();
 function aggiornaTimer() {
   document.querySelectorAll('[data-secondi]').forEach(el => {

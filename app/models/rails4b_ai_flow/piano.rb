@@ -108,6 +108,14 @@ module Rails4bAiFlow
       end
       data
     end
+    def self.verifica_revisione!(data, revisionati:, conferma:)
+      raise ArgumentError, 'Conferma di revisione obbligatoria' unless conferma == '1'
+      attesi = data.fetch('steps').map { |step| step.fetch('id') }.sort
+      raise ArgumentError, 'Il piano deve contenere almeno uno step' if attesi.empty?
+      valido = revisionati.is_a?(Array) && revisionati.all? { |id| id.is_a?(String) } && revisionati.sort == attesi
+      raise ArgumentError, 'Esamina tutti gli step prima di approvare il piano' unless valido
+      true
+    end
     def self.scrivi(path, text)
       FileUtils.mkdir_p(File.dirname(path))
       Tempfile.create('.r4b', File.dirname(path)) do |f|
@@ -126,6 +134,23 @@ module Rails4bAiFlow
       data['steps'].each { |s| s['stato'] = {}; s['impronte'] = {}; s['lavorazione'] = {}; s['sessioni'] = []; s['tempo_precedente_minuti'] = 0; s['tempo_impiegato'] = 0; s['storico_approvazioni'] = [] }
       scrivi(path, YAML.dump(data))
       new(root, nome).tap(&:genera!)
+    end
+    def self.salva_proposta!(root, nome, text)
+      nome = identificatore!(nome)
+      raise ArgumentError, 'Bozza obbligatoria' unless File.file?(bozza_path(root,nome))
+      path = piano_path(root,nome)
+      raise ArgumentError, 'Piano già esistente' if File.exist?(path) || File.exist?(percorso(root,'piani',nome))
+      data = leggi_yaml(text)
+      data['steps'].each { |step| step.select! { |chiave, _| %w[id titolo descrizione stima_minuti].include?(chiave) } }
+      proposta = data.slice('titolo','descrizione','steps')
+      scrivi(path, YAML.dump(proposta))
+      new(root,nome)
+    end
+    def self.durata(minuti)
+      ore, minuti_residui = minuti.to_i.divmod(60)
+      return "#{minuti_residui} min" if ore.zero?
+      return "#{ore} h" if minuti_residui.zero?
+      "#{ore} h #{minuti_residui} min"
     end
     # Dati fittizi, creati soltanto su richiesta del generator.
     # Non tocca piani o cartelle già presenti, nemmeno a una seconda installazione.
@@ -251,7 +276,21 @@ module Rails4bAiFlow
         end
       end
       # L'ordine o l'obiettivo possono cambiare le dipendenze: conserva i documenti e i tempi.
-      salva!; genera!
+      salva!
+    end
+    def modifica_step!(id, titolo:, descrizione:, stima_minuti:)
+      verifica_sessioni!
+      corrente = step(id)
+      proposta = self.class.leggi_yaml(YAML.dump({
+        'titolo'=>dati['titolo'], 'descrizione'=>dati['descrizione'],
+        'steps'=>[{'id'=>corrente.id, 'titolo'=>titolo, 'descrizione'=>descrizione, 'stima_minuti'=>stima_minuti}]
+      })).fetch('steps').first
+      if %w[titolo descrizione stima_minuti].any? { |chiave| corrente.dati[chiave] != proposta[chiave] }
+        corrente.dati.merge!(proposta.slice('titolo','descrizione','stima_minuti'))
+        corrente.invalida!('pianificazione')
+        salva!
+      end
+      corrente
     end
     def riconferma_bozza!
       verifica_sessioni!

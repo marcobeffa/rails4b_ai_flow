@@ -46,7 +46,7 @@ class StrutturaTest < Minitest::Test
     p.modifica!(titolo:'Nuovo',descrizione:'Base',elenco:[{'id'=>'02','titolo'=>'Due'},{'id'=>'01','titolo'=>'Uno'},{'id'=>'03','titolo'=>'Tre'}])
     assert_equal %w[02 01 03],p.steps.map(&:id); assert_equal 5,p.step('01').minuti_totali
     refute p.step('01').ok?('progettazione'); assert_equal 2,p.step('01').dati['storico_approvazioni'].size
-    assert_equal doc,p.step('01').documento('progettazione'); assert File.exist?(p.step('03').path('deploy'))
+    assert_equal doc,p.step('01').documento('progettazione'); refute File.exist?(p.step('03').path('deploy'))
     key = P.elimina!(@root,'demo','step','01'); refute File.exist?(s.path('progettazione'))
     P.recupera!(@root,key); p=P.new(@root,'demo'); assert_equal 5,p.step('01').minuti_totali; assert_equal doc,p.step('01').documento('progettazione')
   end
@@ -63,5 +63,37 @@ class StrutturaTest < Minitest::Test
     assert_raises(ArgumentError){P.elimina!(@root,'demo','piano')}
     s.termina!('pianificazione'); P.salva_bozza!(@root,'demo','# Cambiata'); refute p.bozza_coerente?
     assert_raises(ArgumentError){s.conferma!('pianificazione')}; p.riconferma_bozza!; assert p.bozza_coerente?
+  end
+
+  def test_revisione_piano_richiede_tutti_gli_step
+    data = P.leggi_yaml("titolo: Demo\ndescrizione: Richiesta\nsteps:\n - id: '01'\n   titolo: Uno\n - id: '02'\n   titolo: Due\n")
+    assert P.verifica_revisione!(data, revisionati: %w[01 02], conferma: '1')
+    assert_raises(ArgumentError) { P.verifica_revisione!(data, revisionati: ['01'], conferma: '1') }
+    assert_raises(ArgumentError) { P.verifica_revisione!(data, revisionati: %w[01 01], conferma: '1') }
+    assert_raises(ArgumentError) { P.verifica_revisione!(data, revisionati: %w[01 02], conferma: '0') }
+  end
+
+  def test_durata_leggibile_in_ore_e_minuti
+    assert_equal '0 min', P.durata(0)
+    assert_equal '45 min', P.durata(45)
+    assert_equal '1 h', P.durata(60)
+    assert_equal '1 h 30 min', P.durata(90)
+    assert_equal '2 h', P.durata(120)
+  end
+
+  def test_modifica_singolo_step_resta_nello_yaml_e_revoca_approvazione
+    p = piano
+    s = p.step('01')
+    s.conferma!('pianificazione')
+    documenti_prima = Dir.glob(File.join(@root, 'piani', 'demo', '01', '*'))
+
+    p.modifica_step!('01', titolo:'Uno aggiornato', descrizione:'Nuovo obiettivo', stima_minuti:'75')
+
+    aggiornato = P.new(@root, 'demo').step('01')
+    assert_equal 'Uno aggiornato', aggiornato.dati['titolo']
+    assert_equal 'Nuovo obiettivo', aggiornato.dati['descrizione']
+    assert_equal 75, aggiornato.dati['stima_minuti']
+    refute aggiornato.ok?('pianificazione')
+    assert_equal documenti_prima, Dir.glob(File.join(@root, 'piani', 'demo', '01', '*'))
   end
 end

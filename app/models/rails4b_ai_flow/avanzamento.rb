@@ -41,5 +41,34 @@ module Rails4bAiFlow
       return 'Piano completato' unless d[:step]
       "#{piano.step(d[:step]).dati['titolo']} · #{fasi.find { |f| f['id'] == d[:fase] }['titolo']}"
     end
+
+    def stato
+      return 'Piano YAML da correggere' if errore
+      return 'Pronto per il prompt' unless @presente
+      return 'Coerenza da verificare' if piano && piano.dati['bozza_impronta'] && !piano.bozza_coerente?
+      return 'Sessione in corso' if piano && piano.steps.any?(&:sessione_aperta)
+      d = destinazione
+      return 'Pronto per il prompt' if d[:vista] == 'prompt'
+      return 'Piano da verificare' if d[:vista] == 'yaml'
+      return 'Completato' if percentuale == 100
+      'Lavorazione in corso'
+    end
+
+    def priorita
+      case stato
+      when 'Sessione in corso' then 0
+      when 'Piano YAML da correggere', 'Coerenza da verificare', 'Piano da verificare', 'Pronto per il prompt' then 1
+      when 'Lavorazione in corso' then 2
+      else 3
+      end
+    end
+
+    def categoria
+      case stato
+      when 'Completato' then 'chiusi'
+      when 'Sessione in corso', 'Lavorazione in corso' then 'aperti'
+      else 'da_realizzare'
+      end
+    end
   end
 end

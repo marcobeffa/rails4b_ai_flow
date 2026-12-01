@@ -5,6 +5,14 @@ require_relative '../app/models/rails4b_ai_flow/step'
 
 class CascataTest < Minitest::Test
   P = Rails4bAiFlow::Piano
+  def con_metodo_classe(owner, nome, sostituto)
+    singleton = owner.singleton_class
+    originale = singleton.instance_method(nome)
+    singleton.define_method(nome, &sostituto)
+    yield
+  ensure
+    singleton.define_method(nome, originale) if originale
+  end
   def setup
     @root = Dir.mktmpdir
     @yaml = YAML.dump({'titolo'=>'Demo','steps'=>%w[01 02 03].map { |id| {'id'=>id,'titolo'=>id,'stima_minuti'=>60} }})
@@ -88,15 +96,16 @@ class CascataTest < Minitest::Test
     base = File.join(@root,'piani','demo'); original = snapshot(@root)
     rename = File.method(:rename)
     failure = ->(src,dst) { raise Errno::EACCES, 'simulato' if src == base; rename.call(src,dst) }
-    File.stub(:rename,failure) { assert_raises(Errno::EACCES) { P.elimina!(@root,'demo','bozza') } }
+    con_metodo_classe(File, :rename, failure) { assert_raises(Errno::EACCES) { P.elimina!(@root,'demo','bozza') } }
     assert_equal original,snapshot(@root)
     assert_empty P.cestino(@root)
   end
   def test_rollback_recupero_e_conflitto
     key = P.elimina!(@root,'demo','bozza'); original = snapshot(@root)
+    piano_destinazione = P.piano_path(@root,'demo')
     rename = File.method(:rename)
-    failure = ->(src,dst) { raise Errno::EACCES, 'simulato' if dst == @piano.path; rename.call(src,dst) }
-    File.stub(:rename,failure) { assert_raises(Errno::EACCES) { P.recupera!(@root,key) } }
+    failure = ->(src,dst) { raise Errno::EACCES, 'simulato' if dst == piano_destinazione; rename.call(src,dst) }
+    con_metodo_classe(File, :rename, failure) { assert_raises(Errno::EACCES) { P.recupera!(@root,key) } }
     assert_equal original,snapshot(@root)
     P.scrivi(P.bozza_path(@root,'demo'),'# Nuova')
     assert_raises(ArgumentError) { P.recupera!(@root,key) }

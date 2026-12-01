@@ -4,7 +4,13 @@ Tutte le modifiche significative della Rails Engine sono registrate qui, dalla p
 
 ## [Non rilasciato]
 
-- Nessuna modifica in attesa.
+- Azioni Modifica, Elimina e Approva disponibili per ogni step anche nella vista YAML del piano associato.
+- L’approvazione del piano e le modifiche strutturali non generano più automaticamente documenti Markdown.
+- Revisione guidata del piano YAML: un step alla volta, approvazione provvisoria, modifica o rimozione temporanea, avanzamento consentito dopo l’esame e conferma finale.
+- Le modifiche di revisione restano in sessionStorage nella scheda corrente e vengono scritte nel piano soltanto all’approvazione; importare un file YAML lo salva come proposta non approvata.
+- Bozza originale richiudibile come riferimento; preservati titolo e descrizione e rimossi dal piano gli eventuali stati generati.
+- Titolo e descrizione della bozza mostrati come contenuto formattato; stime convertite in ore/minuti e collegamento al piano disponibile nel breadcrumb.
+- Dashboard progetti con tabella e schede Da realizzare, Aperti e Chiusi.
 
 ## [0.7.1] — 2026-11-27
 

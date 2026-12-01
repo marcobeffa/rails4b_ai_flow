@@ -10,4 +10,5 @@ Rails4bAiFlow::Engine.routes.draw do
   post 'stato', to: 'piani#stato', as: :stato
   post 'sessione', to: 'piani#sessione', as: :sessione
   post 'genera', to: 'piani#genera', as: :genera
+  post 'step_yaml', to: 'piani#step_yaml', as: :step_yaml
 end
