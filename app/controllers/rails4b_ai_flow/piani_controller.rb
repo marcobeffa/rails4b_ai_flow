@@ -128,6 +128,19 @@ module Rails4bAiFlow
       destinazione = params[:ritorno] == 'piano' ? root_path(piano:piano.nome, anchor:"dettaglio-step-#{step.id}") : root_path(piano:piano.nome, step:step.id)
       redirect_to destinazione, status: :see_other
     end
+    # Analisi applicata dello step: incolla il testo o approva il file scritto dall'AI.
+    def analisi
+      piano, step = selezione
+      case params[:operazione]
+      when 'salva' then step.salva_processo!(params[:testo])
+      when 'implementazione_eseguita' then step.conferma_implementazione!
+      when 'approva_verifica' then step.approva_verifica!
+      else raise ArgumentError, 'Operazione non valida'
+      end
+      fase = {'salva'=>'c-processo', 'implementazione_eseguita'=>'d-revisione', 'approva_verifica'=>'e-verifica'}.fetch(params[:operazione])
+      destinazione = params[:ritorno] == 'piano' ? root_path(piano:piano.nome, anchor:"fase-#{step.id}-#{fase}") : root_path(piano:piano.nome, step:step.id, anchor:"fase-#{fase}")
+      redirect_to destinazione, status: :see_other
+    end
     # Scelta iniziale: lo step viene lavorato qui oppure delegato a un progetto figlio.
     def modalita
       piano, step = selezione
@@ -146,6 +159,7 @@ module Rails4bAiFlow
       case params[:operazione]
       when 'attiva' then step.attiva_rilascio!
       when 'disattiva' then step.disattiva_rilascio!
+      when 'scegli' then step.scegli_rilascio!(params[:modalita].to_s)
       when 'segna' then step.aggiorna_rilascio!(params[:fase].to_s, params[:valore])
       else raise ArgumentError, 'Operazione non valida'
       end
@@ -153,6 +167,23 @@ module Rails4bAiFlow
         root_path(piano: piano.nome, anchor:"dettaglio-step-#{step.id}")
       else
         root_path(piano: piano.nome, step: step.id)
+      end
+      redirect_to destinazione, status: :see_other
+    end
+    def conclusione_step
+      piano, step = selezione
+      case params[:operazione]
+      when 'concludi' then step.concludi!
+      when 'riapri' then step.riapri!
+      else raise ArgumentError, 'Operazione non valida'
+      end
+      prossimo = piano.steps.find { |item| !item.completato? }
+      destinazione = if params[:operazione] == 'concludi' && prossimo
+        root_path(piano:piano.nome, anchor:"dettaglio-step-#{prossimo.id}")
+      elsif params[:ritorno] == 'piano'
+        root_path(piano:piano.nome, anchor:"dettaglio-step-#{step.id}")
+      else
+        root_path(piano:piano.nome, step:step.id, anchor:(step.progetto? ? 'fase-e-concluso' : 'fase-h-concluso'))
       end
       redirect_to destinazione, status: :see_other
     end

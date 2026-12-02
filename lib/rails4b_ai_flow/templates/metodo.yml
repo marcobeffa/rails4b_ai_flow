@@ -6,10 +6,12 @@ progetto:
   - {id: piano_yaml, numero: 3, titolo: Piano YAML}
   - {id: steps, numero: 4, titolo: Step}
   - {id: chiusura, numero: 5, titolo: Commit, push e deploy}
-# Ogni step vive solo nel piano YAML, senza documenti.
+# Ogni step vive nel piano YAML. Unico documento: l'analisi applicata in
+# piani/<piano>/<step>/analisi.md, riletta e approvata dall'umano prima di implementare.
 step:
   approvazione: Tu, nella vista Piano
   stati: [da_fare, implementato, verificato]
-  prompt: [implementazione, revisione]
+  prompt: [analisi, implementazione, revisione]
+  analisi: piani/<piano>/<step>/analisi.md
   troppo_grande: Crea nuovo progetto dallo step (bozza collegata in progetto_collegato)
 chiusura: [commit_push, deploy]

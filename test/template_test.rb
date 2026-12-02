@@ -101,12 +101,14 @@ class TemplateTest < Minitest::Test
 
     assert_includes template, 'data-crumb="a <%= titolo_modalita %>"'
     assert_includes template, 'data-crumb="b Progetto collegato"'
-    assert_includes template, 'data-crumb="b Implementazione"'
-    assert_includes template, 'data-crumb="c Revisione"'
-    assert_includes template, 'data-crumb="d Verifica"'
-    assert_includes template, "'commit_push'=>['e','Commit e push']"
-    assert_includes template, "'deploy'=>['f','Deploy']"
-    assert_includes template, 'data-crumb="g Concluso"'
+    workflow = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/_workflow_implementazione.html.erb', __dir__), encoding: 'UTF-8')
+    assert_includes workflow, 'data-crumb="b Analisi"'
+    assert_includes workflow, 'data-crumb="c Processo di implementazione"'
+    assert_includes workflow, 'data-crumb="d Revisione"'
+    assert_includes workflow, 'data-crumb="e Verifica implementazione"'
+    assert_includes template, "'commit_push'=>['f','Commit e push']"
+    assert_includes template, "'deploy'=>['g','Deploy']"
+    assert_includes template, 'data-crumb="h Concluso"'
     assert_includes template, "'commit_push'=>['c','Commit e push']"
     assert_includes template, "'deploy'=>['d','Deploy']"
     assert_includes template, 'data-crumb="e Concluso"'
@@ -115,9 +117,11 @@ class TemplateTest < Minitest::Test
   def test_fasi_hanno_anchor_e_breadcrumb_sticky_cliccabile
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
 
-    %w[fase-a-scelta fase-b-implementazione fase-c-revisione fase-d-verifica].each do |id|
+    %w[fase-a-scelta].each do |id|
       assert_includes template, %(id="#{id}")
     end
+    workflow = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/_workflow_implementazione.html.erb', __dir__), encoding: 'UTF-8')
+    %w[b-analisi c-processo d-revisione e-verifica].each { |id| assert_includes workflow, "#{id}\"" }
     assert_includes template, '<a class="crumb-fase" data-crumb-fase hidden></a>'
     assert_includes template, "window.location.hash.startsWith('#fase-')"
     assert_includes template, "breadcrumbSticky?.classList.toggle('is-sticky'"
@@ -138,11 +142,12 @@ class TemplateTest < Minitest::Test
 
     assert_includes template, '<% elsif s.progetto? %>'
     assert_includes template, 'class="delegated-step-flow"'
-    assert_includes template, "anchor:'fase-a-scelta'"
+    assert_includes template, "render 'modalita_step', step:s"
     assert_includes template, "'commit_push'=>['c','Commit e push']"
     assert_includes template, "ritorno:'piano'"
     assert_includes template, '<span class="num">e</span><span class="phase-title">Concluso</span>'
     assert_includes template, "root_path(bozza:s.nome_progetto_collegato, vista:'yaml')"
+    refute_includes template, 'Progetto collegato: <%= link_to s.progetto_collegato'
   end
 
   def test_azione_dello_step_rispecchia_la_modalita
@@ -154,7 +159,8 @@ class TemplateTest < Minitest::Test
     assert_includes modalita, "button_to 'Scegli implementazione'"
     assert_includes modalita, "button_to 'Passa a progetto'"
     assert_includes template, '<% elsif s.progetto? %>'
-    assert_includes template, '<span class="phase-title">Implementazione</span>'
+    workflow = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/_workflow_implementazione.html.erb', __dir__), encoding: 'UTF-8')
+    assert_includes workflow, '<span class="phase-title">Processo di implementazione</span>'
     refute_includes template, "else 'Apri step →'"
   end
 

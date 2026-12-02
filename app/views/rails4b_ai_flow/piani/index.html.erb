@@ -37,6 +37,8 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
 .project-child{background:#fafafb}.project-child .project-name a{font-weight:600}
 .project-title{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}.project-title a{font-size:14px;font-weight:600;text-decoration:none}.project-title-separator{color:#aaa}.project-overview-line{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.project-description-toggle{flex:0 0 auto;padding:4px 0;border:0;background:transparent;color:#65676d;font-size:13px;font-weight:650;white-space:nowrap}.project-description-toggle:after{content:'⌄';margin-left:6px}.project-description-toggle[aria-expanded=true]:after{content:'⌃'}.project-description-content{padding:10px 0;border-top:1px solid #eee}.project-description-content[hidden]{display:none}.project-description-content p:last-child{margin-bottom:0}.project-progress-summary{flex:1 1 320px;min-width:260px}.project-progress-summary progress{display:block;margin-bottom:4px}.project-next{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:12px}.project-next small{min-width:0}.project-next a{white-space:nowrap}@media(max-width:650px){.project-progress-summary{width:100%;min-width:0}.project-next{align-items:flex-start;flex-direction:column;gap:8px}}
 .project-head{padding:18px 20px 16px}.project-head .project-lineage{gap:6px;margin:0 0 4px}.project-head .project-lineage a,.project-head .project-lineage .lineage-separator{font-size:13px;font-weight:500;color:#7a7c82}.project-head .project-title{display:block;margin:0 0 14px;font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.01em;color:#26272b}.project-head .plan-status{margin:-6px 0 14px}.project-head .project-overview-line{gap:20px;padding-top:14px;border-top:1px solid #eee}.project-head .project-progress-summary progress{height:8px;margin-bottom:6px}.project-head .project-progress-summary small{font-size:12px}.project-head .project-next{margin-top:14px;padding-top:12px;border-top:1px solid #f1f1f3}
+.analisi-documento{margin:14px 0 10px;padding:14px 16px;border:1px solid #e3e4e7;border-radius:9px;background:#fafafb;max-height:520px;overflow:auto}.analisi-documento-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}.analisi-vuota{margin-top:14px;padding-top:4px;border-top:1px solid #eee}.analisi-vuota textarea{min-height:160px}
+.fase.workflow-current{border-color:#c58b20;box-shadow:0 0 0 3px #fff1cf}.fase.workflow-current>summary{background:#fff8e8}.fase.workflow-locked{opacity:.52;background:#f3f3f4}.fase.workflow-locked>summary{cursor:not-allowed;pointer-events:none}.fase.workflow-locked>summary:after{content:'·'}.fase.workflow-locked .phase-state{color:#777}
 </style></head>
 <body data-turbo="false">
 <main>
@@ -390,18 +392,20 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
           elsif !s.rilasciato?('commit_push') then ["fase-#{s.id}-c-commit-push", 'c Commit e push']
           elsif !s.rilasciato?('deploy') then ["fase-#{s.id}-d-deploy", 'd Deploy']
           else ["fase-#{s.id}-e-concluso", 'e Concluso'] end
-        elsif !s.implementato? then ["fase-#{s.id}-b-implementazione", 'b Implementazione']
-        elsif !s.verificato? then ["fase-#{s.id}-d-verifica", 'd Verifica']
-        elsif s.rilascio? && !s.rilasciato?('commit_push') then ["fase-#{s.id}-e-commit-push", 'e Commit e push']
-        elsif s.rilascio? && !s.rilasciato?('deploy') then ["fase-#{s.id}-f-deploy", 'f Deploy']
-        else ["fase-#{s.id}-g-concluso", 'g Concluso'] end %>
+        elsif !s.documento?('processo') then ["fase-#{s.id}-b-analisi", 'b Analisi']
+        elsif !s.processo_confermato? then ["fase-#{s.id}-c-processo", 'c Processo di implementazione']
+        elsif !s.verifica_aggiornata? then ["fase-#{s.id}-d-revisione", 'd Revisione']
+        elsif !s.verifica_approvata? then ["fase-#{s.id}-e-verifica", 'e Verifica implementazione']
+        elsif !s.rilascio_modalita then ["fase-#{s.id}-f-commit-push", 'f Scegli rilascio']
+        elsif s.rilascio_modalita == 'step' && !s.rilasciato?('commit_push') then ["fase-#{s.id}-f-commit-push", 'f Commit e push']
+        elsif s.rilascio_modalita == 'step' && !s.rilasciato?('deploy') then ["fase-#{s.id}-g-deploy", 'g Deploy']
+        else ["fase-#{s.id}-h-concluso", 'h Concluso'] end %>
         <article id="dettaglio-step-<%= s.id %>" class="step-detail" data-step-detail data-step-number="4.<%= index + 1 %>" data-step-title="<%= s.dati['titolo'] %>" data-next-phase-id="<%= prossimo_id %>" data-next-phase-label="<%= prossimo_testo %>" <%= 'hidden' unless s == step_selezionato %>>
           <div class="step-detail-head">
             <div><small title="<%= s.id %>">4.<%= index + 1 %></small><h3><%= s.dati['titolo'] %></h3></div>
             <%= render 'stato_step', s: s %>
           </div>
           <p><%= s.dati['descrizione'] %></p>
-          <% if s.progetto_collegato %><p><small>Progetto collegato: <%= link_to s.progetto_collegato, root_path(bozza:s.nome_progetto_collegato,riprendi:1) %></small></p><% end %>
           <% if s.note.present? %><p><small>Nota: <%= s.note %></small></p><% end %>
           <div class="spread"><small><%= s.minuti_totali %>/<%= s.dati['stima_minuti'] %> min</small></div>
           <div class="step-detail-actions">
@@ -424,28 +428,7 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
                 <summary><span class="num">b</span><span class="phase-title">Progetto collegato</span><small class="phase-state"><%= s.progetto_completato? ? 'Completato' : 'In lavorazione' %></small></summary>
                 <div class="phase-body"><%= link_to 'Apri progetto →', root_path(bozza:s.nome_progetto_collegato, vista:'yaml'), class:'continue-link' %></div>
               </details>
-              <% {'commit_push'=>['c','Commit e push'], 'deploy'=>['d','Deploy']}.each do |fase, (lettera, titolo)| %>
-                <% pronta = s.progetto_completato? && (fase == 'commit_push' || s.rilasciato?('commit_push')) %>
-                <% prompt_id = "riepilogo-#{s.id}-#{fase}" %>
-                <details id="fase-<%= s.id %>-<%= lettera %>-<%= fase.tr('_','-') %>" class="fase delegated-fase" <%= 'open' if pronta && !s.rilasciato?(fase) %>>
-                  <summary><span class="num"><%= lettera %></span><span class="phase-title"><%= titolo %></span><small class="phase-state"><%= s.rilasciato?(fase) ? 'OK' : pronta ? 'Da fare' : 'In attesa' %></small></summary>
-                  <div class="phase-body">
-                    <textarea readonly id="<%= prompt_id %>" rows="6"><%= s.prompt_rilascio(fase) %></textarea>
-                    <div class="actions">
-                      <button type="button" class="secondary" data-copy="<%= prompt_id %>">Copia comando AI</button>
-                      <% if s.rilasciato?(fase) %>
-                        <%= button_to 'Riapri', rilascio_path(piano:@piano.nome, step:s.id, operazione:'segna', fase:fase, valore:'0', ritorno:'piano'), class:'secondary' %>
-                      <% else %>
-                        <%= button_to 'Segna come fatto', rilascio_path(piano:@piano.nome, step:s.id, operazione:'segna', fase:fase, valore:'1', ritorno:'piano'), disabled:!pronta %>
-                      <% end %>
-                    </div>
-                  </div>
-                </details>
-              <% end %>
-              <details id="fase-<%= s.id %>-e-concluso" class="fase delegated-fase" <%= 'open' if s.completato? %>>
-                <summary><span class="num">e</span><span class="phase-title">Concluso</span><small class="phase-state"><%= s.completato? ? 'OK' : 'In attesa' %></small></summary>
-                <div class="phase-body"><p><%= s.completato? ? 'Lo step delegato è concluso.' : 'Completa progetto, commit e deploy.' %></p></div>
-              </details>
+              <%= render 'chiusura_step', step:s, piano:@piano, ritorno:'piano', lettere:{'commit_push'=>'c','deploy'=>'d','concluso'=>'e'} %>
             </div>
           <% else %>
             <div class="delegated-step-flow">
@@ -453,36 +436,8 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
                 <summary><span class="num">a</span><span class="phase-title">Modalità di lavoro</span><small class="phase-state">Implementazione diretta</small></summary>
                 <div class="phase-body"><%= render 'modalita_step', step:s, piano:@piano, ritorno:'piano' %></div>
               </details>
-              <% prompt_implementazione_id = "riepilogo-#{s.id}-implementazione" %>
-              <details id="fase-<%= s.id %>-b-implementazione" class="fase delegated-fase" <%= 'open' unless s.implementato? %>>
-                <summary><span class="num">b</span><span class="phase-title">Implementazione</span><small class="phase-state"><%= s.implementato? ? 'OK' : 'Da fare' %></small></summary>
-                <div class="phase-body"><textarea readonly id="<%= prompt_implementazione_id %>" rows="9"><%= s.prompt('implementazione') %></textarea><button type="button" data-copy="<%= prompt_implementazione_id %>">Copia comando AI</button></div>
-              </details>
-              <% prompt_revisione_id = "riepilogo-#{s.id}-revisione" %>
-              <details id="fase-<%= s.id %>-c-revisione" class="fase delegated-fase">
-                <summary><span class="num">c</span><span class="phase-title">Revisione</span><small class="phase-state">Facoltativa</small></summary>
-                <div class="phase-body"><textarea readonly id="<%= prompt_revisione_id %>" rows="8"><%= s.prompt('revisione') %></textarea><button type="button" class="secondary" data-copy="<%= prompt_revisione_id %>">Copia prompt revisione</button></div>
-              </details>
-              <details id="fase-<%= s.id %>-d-verifica" class="fase delegated-fase" <%= 'open' if s.implementato? && !s.verificato? %>>
-                <summary><span class="num">d</span><span class="phase-title">Verifica</span><small class="phase-state"><%= s.verificato? ? 'OK' : 'Da fare' %></small></summary>
-                <div class="phase-body">
-                  <%= form_with url: stato_path, local:true do |f| %>
-                    <%= f.hidden_field :piano, value:@piano.nome %><%= f.hidden_field :step, value:s.id %><%= f.hidden_field :ritorno, value:'piano' %>
-                    <label>Nota (facoltativa) <%= f.text_area :note, value:s.note, rows:3, style:'min-height:70px' %></label>
-                    <div class="actions"><% {'da_fare'=>'Da fare','implementato'=>'Implementato','verificato'=>'Verificato ✓'}.each do |valore, etichetta| %><button type="submit" name="stato" value="<%= valore %>" class="<%= 'secondary' unless valore == 'verificato' %>" <%= 'disabled' if s.stato == valore %>><%= etichetta %></button><% end %></div>
-                  <% end %>
-                  <%= render 'sessioni', step:s, piano:@piano, ritorno:'piano' %>
-                </div>
-              </details>
-              <% if s.rilascio? %>
-                <% {'commit_push'=>['e','Commit e push'], 'deploy'=>['f','Deploy']}.each do |fase, (lettera, titolo)| %>
-                  <% pronta = s.verificato? && (fase == 'commit_push' || s.rilasciato?('commit_push')) %><% prompt_id = "riepilogo-#{s.id}-#{fase}" %>
-                  <details id="fase-<%= s.id %>-<%= lettera %>-<%= fase.tr('_','-') %>" class="fase delegated-fase" <%= 'open' if pronta && !s.rilasciato?(fase) %>><summary><span class="num"><%= lettera %></span><span class="phase-title"><%= titolo %></span><small class="phase-state"><%= s.rilasciato?(fase) ? 'OK' : pronta ? 'Da fare' : 'In attesa' %></small></summary><div class="phase-body"><textarea readonly id="<%= prompt_id %>" rows="6"><%= s.prompt_rilascio(fase) %></textarea><div class="actions"><button type="button" class="secondary" data-copy="<%= prompt_id %>">Copia comando AI</button><%= button_to(s.rilasciato?(fase) ? 'Riapri' : 'Segna come fatto', rilascio_path(piano:@piano.nome, step:s.id, operazione:'segna', fase:fase, valore:(s.rilasciato?(fase) ? '0' : '1'), ritorno:'piano'), class:(s.rilasciato?(fase) ? 'secondary' : nil), disabled:(!s.rilasciato?(fase) && !pronta)) %></div></div></details>
-                <% end %>
-              <% else %>
-                <div class="release-add"><small class="muted">Questo step va rilasciato da solo?</small><%= button_to '+ Aggiungi rilascio', rilascio_path(piano:@piano.nome, step:s.id, operazione:'attiva', ritorno:'piano'), class:'secondary' %></div>
-              <% end %>
-              <details id="fase-<%= s.id %>-g-concluso" class="fase delegated-fase" <%= 'open' if s.completato? %>><summary><span class="num">g</span><span class="phase-title">Concluso</span><small class="phase-state"><%= s.completato? ? 'OK' : 'In attesa' %></small></summary><div class="phase-body"><p><%= s.completato? ? 'Lo step è concluso.' : 'Completa verifica ed eventuale rilascio.' %></p></div></details>
+              <%= render 'workflow_implementazione', step:s, piano:@piano, ritorno:'piano' %>
+              <%= render 'chiusura_step', step:s, piano:@piano, ritorno:'piano' %>
             </div>
           <% end %>
         </article>
@@ -560,101 +515,10 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
     <% end %>
     </div>
   </details>
-  <% {'commit_push'=>['c','Commit e push'], 'deploy'=>['d','Deploy']}.each do |fase, (lettera, titolo)| %>
-    <% pronta = @step.progetto_completato? && (fase == 'commit_push' || @step.rilasciato?('commit_push')) %>
-    <details id="fase-<%= lettera %>-<%= fase.tr('_','-') %>" class="fase" name="fasi" <%= 'open' if pronta && !@step.rilasciato?(fase) %>>
-      <summary data-crumb="<%= lettera %> <%= titolo %>"><span class="num"><%= lettera %></span><span class="phase-title"><%= titolo %></span><small class="phase-state"><%= @step.rilasciato?(fase) ? 'OK' : pronta ? 'Da fare' : 'In attesa' %></small></summary>
-      <div class="phase-body">
-        <textarea readonly id="prompt-progetto-<%= fase %>" rows="7"><%= @step.prompt_rilascio(fase) %></textarea>
-        <div class="action-bar">
-          <div class="action-bar-side"><button type="button" class="secondary" data-copy="prompt-progetto-<%= fase %>">Copia comando AI</button></div>
-          <div class="action-bar-side">
-            <% if @step.rilasciato?(fase) %>
-              <%= button_to 'Riapri', rilascio_path(piano:@piano.nome, step:@step.id, operazione:'segna', fase:fase, valore:'0'), class:'secondary' %>
-            <% else %>
-              <%= button_to 'Segna come fatto', rilascio_path(piano:@piano.nome, step:@step.id, operazione:'segna', fase:fase, valore:'1'), disabled: !pronta %>
-            <% end %>
-          </div>
-        </div>
-        <% unless pronta %><small class="muted"><%= fase == 'commit_push' ? 'Completa prima il progetto collegato.' : 'Registra prima commit e push.' %></small><% end %>
-      </div>
-    </details>
-  <% end %>
-  <details id="fase-e-concluso" class="fase" name="fasi" <%= 'open' if @step.completato? %>>
-    <summary data-crumb="e Concluso"><span class="num">e</span><span class="phase-title">Concluso</span><small class="phase-state"><%= @step.completato? ? 'OK' : 'In attesa' %></small></summary>
-    <div class="phase-body"><p><%= @step.completato? ? 'Il progetto collegato è completato e lo step è stato rilasciato.' : 'Completa il progetto collegato, commit e deploy per concludere lo step.' %></p></div>
-  </details>
+  <%= render 'chiusura_step', step:@step, piano:@piano, lettere:{'commit_push'=>'c','deploy'=>'d','concluso'=>'e'} %>
   <% else %>
-  <details id="fase-b-implementazione" class="fase" name="fasi" <%= 'open' unless @step.implementato? %>>
-    <summary data-crumb="b Implementazione"><span class="num">b</span><span class="phase-title">Implementazione</span><small class="phase-state"><%= @step.implementato? ? 'OK' : 'Da fare' %></small></summary>
-    <div class="phase-body">
-      <textarea readonly id="prompt-implementazione" rows="10"><%= @step.prompt('implementazione') %></textarea>
-      <div class="actions">
-        <button type="button" data-copy="prompt-implementazione">Copia comando AI</button>
-        <small>La copia non avvia alcun agente. Copia il promt e inseriscilo nella chat</small>
-      </div>
-    </div>
-  </details>
-  <details id="fase-c-revisione" class="fase" name="fasi">
-    <summary data-crumb="c Revisione"><span class="num">c</span><span class="phase-title">Revisione</span><small class="phase-state">Facoltativa</small></summary>
-    <div class="phase-body">
-      <textarea readonly id="prompt-revisione" rows="9"><%= @step.prompt('revisione') %></textarea>
-      <button type="button" class="secondary" data-copy="prompt-revisione">Copia prompt revisione</button>
-    </div>
-  </details>
-  <details id="fase-d-verifica" class="fase" name="fasi" <%= 'open' if @step.implementato? && !@step.verificato? %>>
-    <summary data-crumb="d Verifica"><span class="num">d</span><span class="phase-title">Verifica</span><small class="phase-state"><%= @step.verificato? ? 'OK' : 'Da fare' %></small></summary>
-    <div class="phase-body">
-    <%= form_with url: stato_path, local: true do |f| %>
-      <%= f.hidden_field :piano, value: @piano.nome %><%= f.hidden_field :step, value: @step.id %>
-      <label>Nota (facoltativa) <%= f.text_area :note, value: @step.note, rows: 3, style: 'min-height:70px' %></label>
-      <div class="actions">
-        <% {'da_fare'=>'Da fare','implementato'=>'Implementato','verificato'=>'Verificato ✓'}.each do |valore, etichetta| %>
-          <button type="submit" name="stato" value="<%= valore %>" class="<%= 'secondary' unless valore == 'verificato' %>" <%= 'disabled' if @step.stato == valore %>><%= etichetta %></button>
-        <% end %>
-      </div>
-    <% end %>
-    <% indice = @piano.steps.index { |s| s.id == @step.id } %>
-    <% prossimo = @piano.steps[indice + 1] %>
-    <% if @step.completato? %><p class="ok">✓ Step completato. <%= prossimo ? link_to("Prossimo step: #{prossimo.dati['titolo']} →", root_path(piano:@piano.nome, step:prossimo.id)) : link_to('Torna al piano', root_path(piano:@piano.nome)) %></p>
-    <% elsif @step.verificato? %><p class="ok">✓ Step verificato. Resta il rilascio: commit, push e deploy.</p><% end %>
-    <%= render 'sessioni' %>
-    </div>
-  </details>
-  <% if @step.rilascio? %>
-    <% {'commit_push'=>['e','Commit e push'], 'deploy'=>['f','Deploy']}.each do |fase, (lettera, titolo)| %>
-      <% pronta = @step.verificato? && (fase == 'commit_push' || @step.rilasciato?('commit_push')) %>
-      <details id="fase-<%= lettera %>-<%= fase.tr('_','-') %>" class="fase" name="fasi" <%= 'open' if pronta && !@step.rilasciato?(fase) %>>
-        <summary data-crumb="<%= lettera %> <%= titolo %>"><span class="num"><%= lettera %></span><span class="phase-title"><%= titolo %></span><small class="phase-state"><%= @step.rilasciato?(fase) ? 'OK' : pronta ? 'Da fare' : 'In attesa' %></small></summary>
-        <div class="phase-body">
-          <textarea readonly id="prompt-step-<%= fase %>" rows="7"><%= @step.prompt_rilascio(fase) %></textarea>
-          <div class="action-bar">
-            <div class="action-bar-side"><button type="button" class="secondary" data-copy="prompt-step-<%= fase %>">Copia comando AI</button></div>
-            <div class="action-bar-side">
-              <% if @step.rilasciato?(fase) %>
-                <%= button_to 'Riapri', rilascio_path(piano:@piano.nome, step:@step.id, operazione:'segna', fase:fase, valore:'0'), class:'secondary' %>
-              <% else %>
-                <%= button_to 'Segna come fatto', rilascio_path(piano:@piano.nome, step:@step.id, operazione:'segna', fase:fase, valore:'1'), disabled: !pronta %>
-              <% end %>
-            </div>
-          </div>
-          <% unless pronta %><small class="muted"><%= @step.verificato? ? 'Registra prima commit e push.' : 'Verifica prima lo step.' %></small><% end %>
-        </div>
-      </details>
-    <% end %>
-    <% unless Rails4bAiFlow::Piano::CHIUSURA.any? { |f| @step.rilasciato?(f) } %>
-      <%= button_to 'Togli rilascio da questo step', rilascio_path(piano:@piano.nome, step:@step.id, operazione:'disattiva'), class:'link-button' %>
-    <% end %>
-  <% else %>
-    <div class="release-add">
-      <small class="muted">Questo step va rilasciato da solo, senza aspettare la fine del piano?</small>
-      <%= button_to '+ Aggiungi rilascio (commit, push e deploy)', rilascio_path(piano:@piano.nome, step:@step.id, operazione:'attiva'), class:'secondary' %>
-    </div>
-  <% end %>
-  <details id="fase-g-concluso" class="fase" name="fasi" <%= 'open' if @step.completato? %>>
-    <summary data-crumb="g Concluso"><span class="num">g</span><span class="phase-title">Concluso</span><small class="phase-state"><%= @step.completato? ? 'OK' : 'In attesa' %></small></summary>
-    <div class="phase-body"><p><%= @step.completato? ? 'Lo step è concluso.' : 'Completa la verifica e l’eventuale rilascio per concludere lo step.' %></p></div>
-  </details>
+  <%= render 'workflow_implementazione', step:@step, piano:@piano %>
+  <%= render 'chiusura_step', step:@step, piano:@piano %>
   <% end %>
 <% end %>
 <% end %>
@@ -756,6 +620,7 @@ if (stepCorrente) requestAnimationFrame(() => stepCorrente.scrollIntoView({behav
 document.getElementById('apri-bozza')?.addEventListener('click', () => document.getElementById('modal-bozza').showModal());
 document.getElementById('chiudi-bozza')?.addEventListener('click', () => document.getElementById('modal-bozza').close());
 document.querySelectorAll('details.fase').forEach(el => el.addEventListener('toggle', () => { if(el.open) document.querySelectorAll('details.fase[open]').forEach(other => { if(other !== el) other.open = false; }); }));
+document.querySelectorAll('details.workflow-locked').forEach(el => el.addEventListener('toggle', () => { if (el.open) el.open = false; }));
 document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
   const etichetta = btn.dataset.etichetta || (btn.dataset.etichetta = btn.innerHTML);
   const target = document.getElementById(btn.dataset.copy);

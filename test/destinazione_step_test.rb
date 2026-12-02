@@ -136,6 +136,8 @@ class DestinazioneStepTest < Minitest::Test
       lavoro.approva!
       lavoro.scegli_modalita!('implementazione')
       lavoro.aggiorna!(stato: 'verificato')
+      lavoro.scegli_rilascio!('piano')
+      lavoro.concludi!
       figlio.aggiorna_chiusura!('commit_push', true)
       figlio.aggiorna_chiusura!('deploy', true)
 
@@ -145,6 +147,8 @@ class DestinazioneStepTest < Minitest::Test
       step_padre.aggiorna_rilascio!('commit_push', true)
       refute step_padre.completato?
       step_padre.aggiorna_rilascio!('deploy', true)
+      refute step_padre.completato?
+      step_padre.concludi!
       assert step_padre.completato?
     end
   end

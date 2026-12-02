@@ -1,0 +1,51 @@
+<% s = step; ritorno = local_assigns[:ritorno]; prefisso = ritorno ? "#{s.id}-" : '' %>
+<% processo = s.documento('processo'); verifica = s.documento('verifica') %>
+<details id="fase-<%= prefisso %>b-analisi" class="fase <%= 'delegated-fase' if ritorno %> <%= 'workflow-current' unless processo %>" <%= 'open' unless processo %>>
+  <summary data-crumb="b Analisi"><span class="num">b</span><span class="phase-title">Analisi</span><small class="phase-state"><%= processo ? 'OK' : 'Da fare' %></small></summary>
+  <div class="phase-body">
+    <% prompt_id = "#{prefisso}prompt-analisi" %>
+    <textarea readonly id="<%= prompt_id %>" rows="10"><%= s.prompt('analisi') %></textarea>
+    <div class="actions"><button type="button" data-copy="<%= prompt_id %>">Copia prompt analisi</button><small>L'AI crea soltanto <code><%= s.documento_relativo('processo') %></code>.</small></div>
+  </div>
+</details>
+
+<details id="fase-<%= prefisso %>c-processo" class="fase <%= 'delegated-fase' if ritorno %> <%= processo ? (!s.processo_confermato? ? 'workflow-current' : '') : 'workflow-locked' %>" <%= 'open' if processo && !s.processo_confermato? %>>
+  <summary data-crumb="c Processo di implementazione"><span class="num">c</span><span class="phase-title">Processo di implementazione</span><small class="phase-state"><%= s.processo_confermato? ? 'Eseguita' : processo ? 'Da eseguire' : 'In attesa' %></small></summary>
+  <div class="phase-body">
+    <% if processo %>
+      <div class="analisi-documento"><div class="markdown"><%= markdown(processo) %></div></div>
+      <%= form_with url: analisi_path, local:true do |f| %>
+        <%= f.hidden_field :piano, value:piano.nome %><%= f.hidden_field :step, value:s.id %><%= f.hidden_field :operazione, value:'salva' %><%= f.hidden_field :ritorno, value:ritorno if ritorno %>
+        <label>Correggi il processo <%= f.text_area :testo, value:processo, rows:14, id:"#{prefisso}processo-testo" %></label>
+      <div class="actions"><%= f.submit 'Salva processo', class:'secondary' %><%= link_to 'Ricarica processo', root_path(piano:piano.nome, step:(ritorno ? nil : s.id), anchor:"fase-#{prefisso}c-processo"), class:'button-link secondary' %><small>Una modifica annulla la conferma dell'implementazione e l'eventuale verifica.</small></div>
+      <% end %>
+      <% prompt_id = "#{prefisso}prompt-implementazione" %>
+      <textarea readonly id="<%= prompt_id %>" rows="9"><%= s.prompt('implementazione') %></textarea>
+      <div class="actions">
+        <button type="button" data-copy="<%= prompt_id %>">Copia prompt implementazione</button>
+        <%= button_to 'Implementazione eseguita', analisi_path(piano:piano.nome, step:s.id, operazione:'implementazione_eseguita', ritorno:ritorno), disabled:s.processo_confermato? %>
+      </div>
+      <%= render 'sessioni', step:s, piano:piano, ritorno:ritorno %>
+    <% else %><p class="muted">Esegui prima l'analisi: qui comparirà il processo modificabile.</p><% end %>
+  </div>
+</details>
+
+<details id="fase-<%= prefisso %>d-revisione" class="fase <%= 'delegated-fase' if ritorno %> <%= s.processo_confermato? ? (!s.verifica_aggiornata? ? 'workflow-current' : '') : 'workflow-locked' %>" <%= 'open' if s.processo_confermato? && !s.verifica_aggiornata? %>>
+  <summary data-crumb="d Revisione"><span class="num">d</span><span class="phase-title">Revisione</span><small class="phase-state"><%= s.verifica_aggiornata? ? 'OK' : s.processo_confermato? ? 'Da fare' : 'In attesa' %></small></summary>
+  <div class="phase-body">
+    <% prompt_id = "#{prefisso}prompt-revisione" %>
+    <textarea readonly id="<%= prompt_id %>" rows="10"><%= s.prompt('revisione') %></textarea>
+    <div class="actions"><button type="button" class="secondary" data-copy="<%= prompt_id %>" <%= 'disabled' unless s.processo_confermato? %>>Copia prompt revisione</button><small>L'AI crea soltanto <code><%= s.documento_relativo('verifica') %></code>.</small></div>
+  </div>
+</details>
+
+<details id="fase-<%= prefisso %>e-verifica" class="fase <%= 'delegated-fase' if ritorno %> <%= s.verifica_aggiornata? ? (!s.verifica_approvata? ? 'workflow-current' : '') : 'workflow-locked' %>" <%= 'open' if s.verifica_aggiornata? && !s.verifica_approvata? %>>
+  <summary data-crumb="e Verifica implementazione"><span class="num">e</span><span class="phase-title">Verifica implementazione</span><small class="phase-state"><%= s.verifica_approvata? ? 'Approvata' : verifica ? 'Da approvare' : 'In attesa' %></small></summary>
+  <div class="phase-body">
+    <% if verifica && s.verifica_aggiornata? %>
+      <div class="analisi-documento"><div class="markdown"><%= markdown(verifica) %></div></div>
+      <div class="actions"><%= button_to 'Approva verifica', analisi_path(piano:piano.nome, step:s.id, operazione:'approva_verifica', ritorno:ritorno), disabled:(!s.processo_confermato? || s.verifica_approvata?) %><%= link_to 'Ricarica verifica', root_path(piano:piano.nome, step:(ritorno ? nil : s.id), anchor:"fase-#{prefisso}e-verifica"), class:'button-link secondary' %><small>Il documento è in sola lettura. Se cambia, l'approvazione decade.</small></div>
+    <% elsif verifica %><p class="flash-alert">Questa verifica precede l'ultima implementazione: esegui nuovamente la revisione per rigenerarla.</p>
+    <% else %><p class="muted">Dopo la revisione, qui comparirà il documento di verifica in sola lettura.</p><% end %>
+  </div>
+</details>

@@ -1,5 +1,16 @@
 # Prompt fissi: la UI li copia con le variabili già compilate.
-# Step: %{piano} %{step} %{titolo} %{descrizione}. Chiusura: %{piano} %{titolo}.
+# Step: %{piano} %{step} %{titolo} %{descrizione} %{analisi}. Chiusura: %{piano} %{titolo}.
+analisi: |-
+  Leggi docs_rails4b/protocollo.md.
+  Piano: %{piano}
+  Step: %{step} — %{titolo}
+
+  %{descrizione}
+
+  Analizza lo stato attuale dell'applicazione rispetto all'obiettivo dello step. Non implementare e non correggere il codice.
+  Crea un processo operativo concreto con queste sezioni: stato attuale, obiettivo, scostamento, interventi consigliati, file coinvolti, ordine di esecuzione, test e rischi.
+  Salva esclusivamente in %{processo} (Markdown), sostituendolo se esiste.
+  Non modificare il codice, il piano YAML o altri file, non eseguire commit, push o deploy. Attendi la rilettura umana del processo.
 implementazione: |-
   Leggi docs_rails4b/protocollo.md.
   Piano: %{piano}
@@ -7,6 +18,7 @@ implementazione: |-
 
   %{descrizione}
 
+  Segui il processo di implementazione in %{processo}: se manca o non è più applicabile, fermati e segnalalo.
   Implementa soltanto questo step. Se lo step è troppo grande o ambiguo, fermati e proponi di trasformarlo in un nuovo progetto.
   Non modificare il piano YAML, non eseguire commit, push o deploy.
   Al termine riassumi modifiche e test eseguiti e attendi la verifica umana.
@@ -17,8 +29,10 @@ revisione: |-
 
   %{descrizione}
 
-  Analizza il git diff relativo a questo step ed esegui i test pertinenti.
-  Segnala errori e differenze rispetto alla descrizione. Non correggere il codice e non modificare il piano YAML.
+  Leggi il processo in %{processo}, analizza il codice e il git diff relativi allo step ed esegui i test pertinenti.
+  Non correggere il codice. Scrivi la verifica con queste sezioni: obiettivo verificato, processo atteso, modifiche trovate, test eseguiti, risultati, scostamenti o problemi, lavoro residuo ed esito consigliato.
+  Salva esclusivamente in %{verifica} (Markdown), sostituendolo se esiste.
+  Non modificare il codice, il piano YAML o altri file, non eseguire commit, push o deploy. Attendi l'approvazione umana della verifica.
 commit_push: |-
   Leggi docs_rails4b/protocollo.md.
   Piano: %{piano} — %{titolo}

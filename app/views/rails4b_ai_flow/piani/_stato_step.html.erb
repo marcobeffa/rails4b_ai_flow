@@ -1,9 +1,15 @@
 <% classe, testo = if s.sessione_aperta then ['status-active', 'In corso']
   elsif !s.approvato? then ['status-error', 'Da approvare']
+  elsif s.completato? then ['status-complete', 'Concluso']
   elsif s.progetto? && s.completato? then ['status-complete', 'Progetto completato']
   elsif s.progetto? && s.progetto_completato? then ['status-active', 'Da rilasciare']
   elsif s.progetto? then ['status-active', 'Progetto collegato']
   elsif !s.modalita then ['status-ready', 'Da decidere']
+  elsif s.implementazione? && !s.documento?('processo') then ['status-ready', 'Da analizzare']
+  elsif s.implementazione? && !s.processo_confermato? then ['status-ready', 'Da implementare']
+  elsif s.implementazione? && !s.documento?('verifica') then ['status-active', 'Da revisionare']
+  elsif s.implementazione? && !s.verifica_approvata? then ['status-active', 'Verifica da approvare']
+  elsif s.pronto_per_conclusione? then ['status-active', 'Da concludere']
   elsif s.verificato? && s.rilascio_da_fare? then ['status-active', 'Da rilasciare']
   else {'da_fare'=>['status-ready','Da fare'], 'implementato'=>['status-active','Implementato'], 'verificato'=>['status-complete','Verificato']}.fetch(s.stato) end %>
 <span class="status-badge <%= classe %>"><%= testo %></span>
