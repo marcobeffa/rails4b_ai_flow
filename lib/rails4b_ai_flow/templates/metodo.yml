@@ -1,17 +1,12 @@
-versione: 2
+versione: 3
+# Un progetto è un solo file: docs_rails4b/piani/<progetto>.yml
 progetto:
-  - {id: progetti, numero: 0, titolo: Progetti}
-  - {id: bozza, numero: 1, titolo: Bozza}
-  - {id: prompt_piano, numero: 2, titolo: Prompt per il piano}
-  - {id: piano_yaml, numero: 3, titolo: Piano YAML}
-  - {id: steps, numero: 4, titolo: Step}
-  - {id: chiusura, numero: 5, titolo: Commit, push e deploy}
-# Ogni step vive nel piano YAML. Unico documento: l'analisi applicata in
-# piani/<piano>/<step>/analisi.md, riletta e approvata dall'umano prima di implementare.
+  campi: [titolo, descrizione, prompt_step, steps, chiusura]
+  descrizione: Markdown, modificabile dalla pagina del progetto
+  prompt_step: modello del testo da copiare in chat (segnaposto %{piano} %{step} %{titolo} %{comando})
+# Ogni step è un comando per l'AI, scritto e aggiunto a mano.
 step:
-  approvazione: Tu, nella vista Piano
-  stati: [da_fare, implementato, verificato]
-  prompt: [analisi, implementazione, revisione]
-  analisi: piani/<piano>/<step>/analisi.md
-  troppo_grande: Crea nuovo progetto dallo step (bozza collegata in progetto_collegato)
+  campi: [id, titolo, descrizione (il comando), sessioni, concluso_il]
+  stati: [da fare, in corso (cronometro attivo), concluso]
+  troppo_grande: Dividi lo step in più step
 chiusura: [commit_push, deploy]

@@ -10,11 +10,16 @@ class DestinazioneStepTest < Minitest::Test
       Rails4bAiFlow::Piano.bozza_path(root, nome),
       "# #{nome}\n"
     )
-    Rails4bAiFlow::Piano.importa(
+    piano = Rails4bAiFlow::Piano.importa(
       root,
       nome,
       YAML.dump('titolo' => nome, 'steps' => steps)
     )
+    piano.steps.each do |s|
+      Rails4bAiFlow::Piano.scrivi(s.documento_path('analisi'), "# Analisi\n")
+      s.conferma_analisi!
+    end
+    piano
   end
 
   def step(id, titolo)
@@ -66,8 +71,9 @@ class DestinazioneStepTest < Minitest::Test
       assert_nil scelta.modalita
 
       scelta.scegli_modalita!('implementazione')
-      assert_equal 'implementazione', Rails4bAiFlow::Piano.new(root, 'padre').step('01').modalita
-      assert_raises(ArgumentError) { scelta.scegli_modalita!('progetto') }
+      assert_equal 'implementazione_completa', Rails4bAiFlow::Piano.new(root, 'padre').step('01').modalita
+      scelta.scegli_modalita!('implementazione_breve')
+      assert_equal 'implementazione_breve', scelta.modalita
     end
   end
 
@@ -134,8 +140,8 @@ class DestinazioneStepTest < Minitest::Test
       figlio = crea_piano(root, nome_figlio, [step('01_figlio', 'Lavoro')])
       lavoro = figlio.step('01_figlio')
       lavoro.approva!
-      lavoro.scegli_modalita!('implementazione')
-      lavoro.aggiorna!(stato: 'verificato')
+      lavoro.scegli_modalita!('implementazione_breve')
+      lavoro.conferma_breve!
       lavoro.scegli_rilascio!('piano')
       lavoro.concludi!
       figlio.aggiorna_chiusura!('commit_push', true)
@@ -144,10 +150,7 @@ class DestinazioneStepTest < Minitest::Test
       step_padre = Rails4bAiFlow::Piano.new(root, 'padre').step('01')
       assert step_padre.progetto_completato?
       refute step_padre.completato?
-      step_padre.aggiorna_rilascio!('commit_push', true)
-      refute step_padre.completato?
-      step_padre.aggiorna_rilascio!('deploy', true)
-      refute step_padre.completato?
+      assert step_padre.pronto_per_conclusione?
       step_padre.concludi!
       assert step_padre.completato?
     end

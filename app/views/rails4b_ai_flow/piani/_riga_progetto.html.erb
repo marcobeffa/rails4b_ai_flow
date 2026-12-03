@@ -1,21 +1,18 @@
-<%# Riga di un progetto; i progetti nati dai suoi step seguono rientrati. %>
+<%# Riga di un progetto nella dashboard. %>
 <% nome = a.nome %>
 <% stato_classe = case a.stato
    when 'Sessione in corso' then 'status-active'
-   when 'Piano YAML da correggere' then 'status-error'
-   when 'Piano da verificare','Coerenza da verificare','Pronto per il prompt' then 'status-ready'
+   when 'File del progetto da correggere' then 'status-error'
+   when 'Da avviare' then 'status-ready'
    when 'Completato' then 'status-complete'
    else ''
 end %>
-<tr class="<%= 'project-child' if livello > 0 %>">
-  <td class="project-name" style="padding-left:<%= 8 + livello * 22 %>px"><% if step %><small class="muted" title="Nato dallo step: <%= step.dati['titolo'] %>">↳ </small><% end %><%= link_to a.titolo, root_path(bozza:nome,riprendi:1) %><br><small><%= a.prossimo %></small></td>
+<tr>
+  <td class="project-name"><%= link_to a.titolo, root_path(piano:nome,riprendi:1) %><br><small><%= a.prossimo %></small></td>
   <td class="project-status"><span class="status-badge <%= stato_classe %>"><%= a.stato %></span></td>
   <td class="project-progress"><progress max="100" value="<%= a.percentuale %>" aria-label="Avanzamento <%= a.titolo %>"></progress><small><%= a.percentuale %>% · <%= a.steps_completati %>/<%= a.steps_totali %> step · <%= a.tempo_totale %> min</small></td>
   <td><div class="project-actions">
-    <%= link_to 'Elimina', impatto_path(nome:nome,tipo:'bozza',operazione:'elimina'), class:'delete-link', aria: {label:"Elimina progetto #{a.titolo}"} %>
-    <%= link_to 'Continua →', root_path(bozza:nome,riprendi:1), class:'continue-link' %>
+    <%= link_to 'Elimina', impatto_path(nome:nome,tipo:'progetto',operazione:'elimina'), class:'delete-link', aria: {label:"Elimina progetto #{a.titolo}"} %>
+    <%= link_to 'Continua →', root_path(piano:nome,riprendi:1), class:'continue-link' %>
   </div></td>
 </tr>
-<% a.figli.each do |s, figlio| %>
-  <%= render 'riga_progetto', a: figlio, step: s, livello: livello + 1 %>
-<% end %>

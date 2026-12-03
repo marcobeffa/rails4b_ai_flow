@@ -1,44 +1,46 @@
+<%# Cronometro dello step: avvio/ferma/conclusione in testa, sessioni dalla più recente; ✎ corregge una riga sul posto. %>
+<% durata = ->(sec) { m = (sec / 60).round; m >= 60 ? "#{m / 60} h #{format('%02d', m % 60)} min" : "#{m} min" } %>
+<% orario = ->(v) { Time.iso8601(v).localtime } %>
 <section class="sessioni">
-  <% step_sessioni = local_assigns[:step] || @step %>
-  <% piano_sessioni = local_assigns[:piano] || @piano %>
-  <% ritorno_sessioni = local_assigns[:ritorno] %>
-  <% aperta = step_sessioni.sessione_aperta %>
-  <p><small>Tempo di lavoro · </small><strong data-secondi="<%= step_sessioni.secondi.floor %>" data-attivo="<%= aperta ? 'true' : 'false' %>"><%= (step_sessioni.secondi / 60).floor %> min</strong> · <%= step_sessioni.sessioni.size %> sessioni</p>
-  <% if step_sessioni.sessioni.any? %>
-  <details class="subpanel"><summary>Storico sessioni</summary><div class="table-wrap">
-    <table><thead><tr><th>Inizio</th><th>Fine</th><th>Durata</th><th>Note</th></tr></thead><tbody>
-      <% step_sessioni.sessioni.each_with_index do |s, indice| %>
-        <tr><td><%= Time.iso8601(s['inizio']).localtime.strftime('%d/%m/%Y %H:%M:%S') %></td><td><%= s['fine'] ? Time.iso8601(s['fine']).localtime.strftime('%d/%m/%Y %H:%M:%S') : 'In corso' %></td><td><%= ((Time.iso8601(s['fine']) - Time.iso8601(s['inizio'])) / 60).round(1) if s['fine'] %> min</td><td><%= s['modello'] %><br><%= s['note'] %></td></tr>
-        <% if s['fine'] %>
-          <tr><td colspan="4"><details><summary>Correggi orari o nota</summary>
-            <%= form_with url: sessione_path, local: true do |f| %>
-              <%= f.hidden_field :piano, value: piano_sessioni.nome %>
-              <%= f.hidden_field :step, value: step_sessioni.id %>
-              <%= f.hidden_field :ritorno, value: ritorno_sessioni if ritorno_sessioni %>
-              <%= f.hidden_field :operazione, value: 'correggi' %>
-              <%= f.hidden_field :indice, value: indice %>
-              <label>Inizio ISO 8601 <%= f.text_field :inizio, value: s['inizio'], required: true %></label>
-              <label>Fine ISO 8601 <%= f.text_field :fine, value: s['fine'], required: true %></label>
+  <div class="sessioni-head">
+    <p><small>Tempo: <strong><%= durata.(step.minuti_totali * 60) %></strong> · <%= step.sessioni.size %> <%= step.sessioni.size == 1 ? 'sessione' : 'sessioni' %></small></p>
+    <div class="step-run">
+    <% if step.concluso? %>
+      <span class="ok">✓ Concluso il <%= step.concluso_il&.localtime&.strftime('%d/%m alle %H:%M') %></span>
+      <%= button_to '↺ Riapri', conclusione_step_path, params:{piano:piano.nome, step:step.id, operazione:'riapri'}, class:'secondary' %>
+    <% else %>
+      <% if step.sessione_aperta %>
+        <%= button_to '⏸ Ferma', sessione_path, params:{piano:piano.nome, step:step.id, operazione:'pausa'}, class:'secondary' %>
+      <% else %>
+        <%= button_to(step.sessioni.empty? ? '▶ Avvia' : '▶ Riprendi', sessione_path, params:{piano:piano.nome, step:step.id, operazione:'avvia'}, class:'secondary') %>
+      <% end %>
+      <%= button_to '✓ Concludi', conclusione_step_path, params:{piano:piano.nome, step:step.id, operazione:'concludi'} %>
+    <% end %>
+    </div>
+  </div>
+  <% if step.sessioni.any? %>
+  <div class="table-wrap">
+    <table><thead><tr><th>Quando</th><th>Durata</th><th>Note</th><th></th></tr></thead><tbody>
+      <% step.sessioni.each_with_index.reverse_each do |s, indice| %>
+        <% riga = "sessione-#{indice}"; inizio = orario.(s['inizio']); fine = s['fine'] && orario.(s['fine']) %>
+        <% if fine %>
+          <tr data-show-of="<%= riga %>"><td><%= inizio.strftime('%d/%m · %H:%M') %> → <%= fine.strftime(fine.to_date == inizio.to_date ? '%H:%M' : '%d/%m %H:%M') %></td><td><%= durata.(fine - inizio) %></td><td><%= s['note'] %></td>
+            <td class="sessione-azioni"><button type="button" class="link-button" data-edit-toggle="<%= riga %>" aria-controls="<%= riga %>" aria-expanded="false" aria-label="Correggi sessione" title="Correggi">✎</button></td></tr>
+          <tr id="<%= riga %>" class="step-edit sessione-edit-riga" hidden><td colspan="4">
+            <%= form_with url: sessione_path, local: true, class: 'sessione-edit' do |f| %>
+              <%= f.hidden_field :piano, value: piano.nome %><%= f.hidden_field :step, value: step.id %>
+              <%= f.hidden_field :operazione, value: 'correggi' %><%= f.hidden_field :indice, value: indice %>
+              <label>Inizio <input type="datetime-local" name="inizio" value="<%= inizio.strftime('%Y-%m-%dT%H:%M') %>" required></label>
+              <label>Fine <input type="datetime-local" name="fine" value="<%= fine.strftime('%Y-%m-%dT%H:%M') %>" max="<%= Time.now.strftime('%Y-%m-%dT%H:%M') %>" required></label>
               <label>Nota <%= f.text_field :note, value: s['note'] %></label>
-              <%= f.submit 'Salva correzione' %>
+              <div class="sessione-edit-azioni"><button type="reset" class="secondary" data-edit-toggle="<%= riga %>">Annulla</button><%= f.submit 'Salva' %></div>
             <% end %>
-          </details></td></tr>
+          </td></tr>
+        <% else %>
+          <tr class="sessione-attiva"><td><%= inizio.strftime('%d/%m · %H:%M') %> → in corso</td><td><span data-secondi="<%= (Time.now - inizio).floor %>" data-attivo="true"><%= durata.(Time.now - inizio) %></span></td><td></td><td></td></tr>
         <% end %>
       <% end %>
-    </tbody></table></div></details>
-  <% end %>
-  <%= form_with url: sessione_path, local: true do |f| %>
-    <%= f.hidden_field :piano, value: piano_sessioni.nome %>
-    <%= f.hidden_field :step, value: step_sessioni.id %>
-    <%= f.hidden_field :ritorno, value: ritorno_sessioni if ritorno_sessioni %>
-    <% if aperta %>
-      <%= f.hidden_field :operazione, value: 'pausa' %>
-      <label>Che cosa hai portato a termine? <%= f.text_area :note, rows: 2, style: 'min-height:70px' %></label>
-      <%= f.submit 'Ferma cronometro', class: 'secondary' %>
-    <% else %>
-      <%= f.hidden_field :operazione, value: 'avvia' %>
-      <details class="subpanel"><summary>Modello AI (facoltativo)</summary><%= f.text_field :modello, aria: { label: "Modello AI" } %></details>
-      <%= f.submit 'Avvia cronometro', class: 'secondary' %>
-    <% end %>
+    </tbody></table>
+  </div>
   <% end %>
 </section>

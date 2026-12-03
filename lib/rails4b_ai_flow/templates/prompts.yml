@@ -1,79 +1,13 @@
-# Prompt fissi: la UI li copia con le variabili già compilate.
-# Step: %{piano} %{step} %{titolo} %{descrizione} %{analisi}. Chiusura: %{piano} %{titolo}.
-analisi: |-
-  Leggi docs_rails4b/protocollo.md.
-  Piano: %{piano}
-  Step: %{step} — %{titolo}
-
-  %{descrizione}
-
-  Analizza lo stato attuale dell'applicazione rispetto all'obiettivo dello step. Non implementare e non correggere il codice.
-  Crea un processo operativo concreto con queste sezioni: stato attuale, obiettivo, scostamento, interventi consigliati, file coinvolti, ordine di esecuzione, test e rischi.
-  Salva esclusivamente in %{processo} (Markdown), sostituendolo se esiste.
-  Non modificare il codice, il piano YAML o altri file, non eseguire commit, push o deploy. Attendi la rilettura umana del processo.
-implementazione: |-
-  Leggi docs_rails4b/protocollo.md.
-  Piano: %{piano}
-  Step: %{step} — %{titolo}
-
-  %{descrizione}
-
-  Segui il processo di implementazione in %{processo}: se manca o non è più applicabile, fermati e segnalalo.
-  Implementa soltanto questo step. Se lo step è troppo grande o ambiguo, fermati e proponi di trasformarlo in un nuovo progetto.
-  Non modificare il piano YAML, non eseguire commit, push o deploy.
-  Al termine riassumi modifiche e test eseguiti e attendi la verifica umana.
-revisione: |-
-  Leggi docs_rails4b/protocollo.md.
-  Piano: %{piano}
-  Step: %{step} — %{titolo}
-
-  %{descrizione}
-
-  Leggi il processo in %{processo}, analizza il codice e il git diff relativi allo step ed esegui i test pertinenti.
-  Non correggere il codice. Scrivi la verifica con queste sezioni: obiettivo verificato, processo atteso, modifiche trovate, test eseguiti, risultati, scostamenti o problemi, lavoro residuo ed esito consigliato.
-  Salva esclusivamente in %{verifica} (Markdown), sostituendolo se esiste.
-  Non modificare il codice, il piano YAML o altri file, non eseguire commit, push o deploy. Attendi l'approvazione umana della verifica.
+# Prompt di fine progetto: la UI li copia con le variabili già compilate (%{piano} %{titolo}).
+# Il testo per i singoli step si modifica dalla pagina dello step (chiave prompt_step nel YAML del progetto).
 commit_push: |-
   Leggi docs_rails4b/protocollo.md.
-  Piano: %{piano} — %{titolo}
+  Progetto: %{piano} — %{titolo}
 
-  Gli step del piano sono stati verificati. Controlla git status e git diff e proponi il messaggio di commit.
+  Gli step del progetto sono conclusi. Controlla git status e git diff e proponi il messaggio di commit.
   Attendi un ordine esplicito separato per il commit e per il push.
 deploy: |-
   Leggi docs_rails4b/protocollo.md.
-  Piano: %{piano} — %{titolo}
+  Progetto: %{piano} — %{titolo}
 
   Verifica la configurazione e proponi i comandi di deploy. Non eseguirli senza autorizzazione esplicita.
-commit_push_step: |-
-  Leggi docs_rails4b/protocollo.md.
-  Piano: %{piano}
-  Step: %{step} — %{titolo}
-
-  Lo step è stato verificato e va rilasciato da solo. Controlla git status e git diff, includi soltanto le modifiche di questo step e proponi il messaggio di commit.
-  Attendi un ordine esplicito separato per il commit e per il push.
-deploy_step: |-
-  Leggi docs_rails4b/protocollo.md.
-  Piano: %{piano}
-  Step: %{step} — %{titolo}
-
-  Il commit dello step è stato pubblicato. Verifica la configurazione e proponi i comandi di deploy. Non eseguirli senza autorizzazione esplicita.
-
-aggiornamento_piano: |-
-  Leggi %{bozza}, %{piano} e docs_rails4b/protocollo.md.
-  La bozza è cambiata dopo l'approvazione del piano. Proponi un aggiornamento degli step coerente con la bozza attuale, senza ampliare l'ambito.
-  Regole:
-  - Mantieni invariati gli id degli step esistenti.
-  - Non modificare gli step con stato implementato o verificato: se la bozza li riguarda, aggiungi un nuovo step di adeguamento.
-  - Puoi modificare titolo, descrizione e stima_minuti degli step da fare e aggiungere nuovi step con id nuovi e univoci.
-  - Non eliminare step: se uno non serve più, lascialo e scrivi nella sua descrizione "DA RIMUOVERE: " con il motivo.
-  - Riporta il titolo identico al piano attuale e nella descrizione il contenuto della bozza attuale.
-  Salva esclusivamente in %{proposta} un YAML con titolo, descrizione e steps (id, titolo, descrizione, stima_minuti). Se il file esiste, fermati e chiedi autorizzazione.
-  Non modificare il piano, la bozza o altri file, non impostare stati o approvazioni, non eseguire commit, push o deploy. Attendi la supervisione umana.
-
-creazione_piano: |-
-  Leggi %{bozza} e docs_rails4b/protocollo.md.
-  La bozza è la fonte di verità: copia il titolo esattamente dal titolo Markdown e riporta il contenuto della bozza nella descrizione senza riscriverlo, ampliarlo o cambiarne il significato. Non aggiungere requisiti alla richiesta.
-  Genera soltanto gli steps (elenco ordinato di id univoci, titolo, descrizione e stima_minuti interi), scomponendo in attività autonome e verificabili quanto richiesto esplicitamente. Analizza il codice esistente e rispetta i piani Rails4Business per rendere gli step pertinenti, senza ampliare l'ambito. Non inventare dettagli mancanti: segnala le ambiguità negli step interessati.
-  Il YAML deve contenere titolo, descrizione e steps. Il titolo deve restare identico alla bozza e la descrizione deve conservarne il contenuto, non essere un riepilogo degli step.
-  Salva esclusivamente in %{piano}. Se il file esiste, fermati e chiedi autorizzazione.
-  Non impostare approvazioni, non implementare gli step, non modificare altri file, non eseguire commit, push o deploy. Attendi la supervisione umana.

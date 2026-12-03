@@ -190,15 +190,17 @@ class TemplateTest < Minitest::Test
     refute_includes template, '<span class="num"><%= i+4 %></span>'
   end
 
-  def test_gerarchia_e_nel_titolo_e_percorso_operativo_separato
+  def test_gerarchia_e_all_inizio_del_percorso_operativo
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
+    briciole = template.index('class="breadcrumb" aria-label="Percorso operativo"')
 
-    assert_equal 1, template.scan('class="project-lineage" aria-label="Gerarchia progetti"').size
+    refute_includes template, 'project-lineage'
     assert_equal 1, template.scan('class="breadcrumb" aria-label="Percorso operativo"').size
-    assert_operator template.index('<section class="project-head'), :<, template.index('class="project-lineage"')
-    assert_operator template.index('class="project-lineage"'), :<, template.index('class="breadcrumb" aria-label="Percorso operativo"')
+    assert_operator briciole, :<, template.index("link_to '← Progetti', root_path")
+    assert_operator template.index("link_to '← Progetti', root_path"), :<, template.index('@gerarchia_progetti.each do |antenato|')
+    assert_operator template.index('@gerarchia_progetti.each do |antenato|'), :<, template.index('<span class="crumb-progetto"')
+    assert_operator template.index('<span class="crumb-progetto"'), :<, template.index("link_to '1 Bozza'")
     assert_includes template, '<header class="topbar">'
-    assert_includes template, '.project-lineage{display:flex;flex-wrap:nowrap'
   end
 
   def test_stato_locale_e_avvisi_sono_nel_footer
@@ -239,7 +241,7 @@ class TemplateTest < Minitest::Test
   def test_testata_progetto_collega_ai_progetti_e_raccoglie_la_descrizione
     template = File.read(File.expand_path('../app/views/rails4b_ai_flow/piani/index.html.erb', __dir__), encoding: 'UTF-8')
 
-    assert_includes template, "link_to 'Progetti', root_path"
+    assert_includes template, "link_to '← Progetti', root_path"
     assert_includes template, '@gerarchia_progetti.each do |antenato|'
     assert_includes template, "truncate(antenato['titolo'], length: 28, omission: '…')"
     assert_includes template, "title:antenato['titolo']"

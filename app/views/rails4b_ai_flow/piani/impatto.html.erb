@@ -1,24 +1,17 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><%= csrf_meta_tags %><title>Analisi conseguenze</title><style>
 *{box-sizing:border-box}body{font:15px system-ui;color:#26272b;background:#f6f7f8;margin:0}.impact-shell{max-width:680px;margin:40px auto;padding:20px}.impact-card{background:white;border:1px solid #ddd;border-radius:12px;padding:24px}h1{font-size:24px;margin:0 0 8px}.impact-context{color:#666;margin:0 0 20px}.impact-list{border-top:1px solid #eee;margin:18px 0}.impact-row{display:grid;grid-template-columns:180px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid #eee}.impact-row dt{font-weight:700}.impact-row dd{margin:0}.impact-warning{border-left:4px solid #c58b20;background:#fff8e8;padding:12px 14px;margin:16px 0}.impact-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:20px}button,input[type=submit]{font:inherit;border:0;border-radius:6px;padding:10px 14px;cursor:pointer}input[type=submit]{background:#a52c35;color:white;font-weight:700}button.secondary,.cancel-link{display:inline-block;color:#333;background:#eee;border-radius:6px;padding:10px 14px;text-decoration:none}.danger input[type=submit]{background:#a52c35}.impact-children p{margin:0 0 8px}.impact-children ul{margin:0;padding-left:20px}.impact-children li{margin:4px 0}.confirm-label{display:flex;align-items:flex-start;gap:8px;margin:14px 0}.confirm-label input{margin-top:3px}@media(max-width:600px){.impact-shell{margin:12px auto;padding:10px}.impact-card{padding:16px}.impact-row{grid-template-columns:1fr;gap:4px}.impact-actions>*{width:100%;text-align:center}}
 </style></head><body data-turbo="false"><main class="impact-shell"><section class="impact-card">
-<h1><%= @operazione == 'elimina' ? 'Elimina progetto' : 'Analisi modifiche' %></h1>
+<h1><%= @tipo == 'step' ? 'Elimina step' : 'Elimina progetto' %></h1>
 <p class="impact-context"><strong><%= @nome %></strong> · <%= @tipo %><%= " · #{@id}" if @id.present? %></p>
-<dl class="impact-list"><% @impatto.except('token','figli').each do |k,v| %><div class="impact-row"><dt><%= k %></dt><dd><%= v.nil? ? 'Non verificabile' : v %></dd></div><% end %></dl>
+<dl class="impact-list"><% @impatto.except('token').each do |k,v| %><div class="impact-row"><dt><%= k %></dt><dd><%= v.nil? ? 'Non verificabile' : v %></dd></div><% end %></dl>
 <% if @differenze %><dl class="impact-list"><% @differenze.each do |k,v| %><div class="impact-row"><dt><%= k %></dt><dd><%= v.empty? ? 'Nessuna' : v.join(', ') %></dd></div><% end %></dl><% end %>
 <p class="impact-warning"><%= @operazione == 'elimina' ? 'Gli elementi selezionati verranno spostati nel cestino. Potrai recuperarli dalla dashboard.' : 'Le modifiche strutturali possono richiedere nuove approvazioni.' %> Il codice, i commit e i deploy non vengono annullati.</p>
-<% figli = @impatto['figli'].to_a %>
-<% if figli.any? %>
-  <div class="impact-warning impact-children">
-    <p><strong>Ci sono <%= figli.size %> progetti collegati.</strong> Non si può eliminare <%= @tipo == 'step' ? 'lo step' : 'il progetto' %> lasciandoli orfani: o li elimini tutti insieme qui, o li elimini prima uno alla volta.</p>
-    <ul><% figli.each do |n| %><li><%= link_to Rails4bAiFlow::Avanzamento.new(Rails4bAiFlow::Piano.root, n).titolo, root_path(bozza:n, riprendi:1) %></li><% end %></ul>
-  </div>
-<% end %>
 <% if @impatto['attive'].to_i > 0 %><p class="impact-warning">Concludi prima le sessioni attive.</p><% else %>
 <%= form_with url: struttura_path, local:true, method: :post, data: { turbo: false } do |f| %>
 <% {nome:@nome,tipo:@tipo,id:@id,operazione:@operazione,token:@impatto['token'],testo:@payload}.each do |k,v| %><%= f.hidden_field k,value:v %><% end %>
 <% if @impatto['piano_non_valido'] %><p class="impact-warning">Il piano YAML è illeggibile: non è possibile verificare le sessioni attive. Il file originale sarà conservato nel cestino.</p><label class="confirm-label"><input type="checkbox" name="conferma_non_valido" value="1" required> Confermo di voler spostare anche il piano non valido.</label><% end %>
 <label class="confirm-label"><input type="checkbox" name="conferma" value="1" required> Ho verificato le conseguenze.</label>
-<div class="impact-actions"><%= link_to 'Annulla', (@tipo == 'bozza' || @impatto['piano_non_valido'] ? root_path(bozza:@nome) : root_path(piano:@nome)), class:'cancel-link' %><% if figli.any? %><%= f.hidden_field :con_figli, value:'1' %><%= f.submit "Elimina #{@tipo == 'step' ? 'lo step' : 'il progetto'} e tutti i #{figli.size} figli" %><% else %><%= f.submit(@operazione == 'elimina' ? 'Elimina e sposta nel cestino' : 'Conferma operazione') %><% end %></div>
+<div class="impact-actions"><%= link_to 'Annulla', root_path(piano:@nome, step:(@tipo == 'step' ? @id : nil)), class:'cancel-link' %><%= f.submit(@operazione == 'elimina' ? 'Elimina e sposta nel cestino' : 'Conferma operazione') %></div>
 <% end %><% end %>
-<% if @impatto['attive'].to_i > 0 %><div class="impact-actions"><%= link_to 'Torna al progetto', (@tipo == 'bozza' ? root_path(bozza:@nome) : root_path(piano:@nome)), class:'cancel-link' %></div><% end %>
+<% if @impatto['attive'].to_i > 0 %><div class="impact-actions"><%= link_to 'Torna al progetto', root_path(piano:@nome), class:'cancel-link' %></div><% end %>
 </section></main></body></html>
