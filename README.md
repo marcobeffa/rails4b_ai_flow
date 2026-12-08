@@ -1,4 +1,14 @@
-# rails4b_ai_flow 0.7.1 — Engine locale Rails4Business
+# rails4b_ai_flow 0.8.0 — Engine locale Rails4Business
+
+## Progetti annidati da dima (0.8.0)
+
+Da uno step si può scegliere un altro progetto come dima. Titolo, descrizione e step della dima vengono
+copiati nel YAML dello step sotto `progetto_annidato`; la copia è indipendente e non modifica il progetto
+esterno. I sottostep copiati hanno prompt, sessioni e conclusione propri e sono mostrati come sottolista
+collassabile. Lo step principale può essere concluso soltanto quando tutti i sottostep sono conclusi.
+
+La provenienza resta registrata in `progetto_annidato.origine`, ma le modifiche successive alla dima non si
+propagano alle copie già create.
 
 Ruby >= 3.2 (Rails 8 richiede Ruby >= 3.2), Rails 8. Nessun database aggiuntivo. Installare da sorgente:
 

@@ -9,9 +9,16 @@ module Rails4bAiFlow
     def concluso?; !dati['concluso_il'].to_s.empty?; end
     alias completato? concluso?
     def concluso_il; Time.iso8601(dati['concluso_il']) if concluso?; rescue ArgumentError; nil; end
+    def progetto_annidato
+      return unless dati['progetto_annidato']
+      @progetto_annidato ||= ProgettoAnnidato.new(piano, self, dati['progetto_annidato'])
+    end
     # Conclusione in un solo passo: ferma il cronometro e chiude lo step.
     def concludi_rapido!(note: nil, ora: Time.now)
       raise ArgumentError, 'Lo step è già concluso' if concluso?
+      if progetto_annidato && !progetto_annidato.completato?
+        raise ArgumentError, 'Concludi prima tutti i sottostep del progetto annidato'
+      end
       if (s = sessione_aperta)
         s['fine'] = [ora, Time.iso8601(s['inizio'])].max.iso8601
         s['note'] = note.to_s[0, 4000] unless note.to_s.strip.empty?
@@ -31,7 +38,8 @@ module Rails4bAiFlow
     end
     # Il modello diviso attorno al comando: [testo prima, testo dopo], con i riferimenti già compilati.
     def prompt_parti
-      valori = {'piano'=>"docs_rails4b/piani/#{piano.nome}.yml", 'step'=>id, 'titolo'=>dati['titolo'].to_s}
+      riferimento = piano.respond_to?(:riferimento_step) ? piano.riferimento_step(self) : id
+      valori = {'piano'=>"docs_rails4b/piani/#{piano.nome}.yml", 'step'=>riferimento, 'titolo'=>dati['titolo'].to_s}
       testo = valori.reduce(piano.prompt_step_modello) { |t, (k, v)| t.gsub("%{#{k}}", v) }
       prima, dopo = testo.split('%{comando}', 2)
       [prima.to_s, dopo.to_s.gsub('%{comando}', '')]
@@ -49,7 +57,7 @@ module Rails4bAiFlow
     end
     def avvia!(ora: Time.now)
       raise ArgumentError, 'Lo step è concluso: riaprilo prima' if concluso?
-      if Piano.elenco(piano.root).any? { |p| p.steps.any?(&:sessione_aperta) }
+      if Piano.elenco(piano.root).any? { |p| p.steps.any? { |s| s.sessione_aperta || s.progetto_annidato&.steps&.any?(&:sessione_aperta) } }
         raise ArgumentError, 'Termina prima la sessione già aperta nel progetto'
       end
       sessioni << {'inizio'=>ora.iso8601, 'fine'=>nil, 'note'=>''}

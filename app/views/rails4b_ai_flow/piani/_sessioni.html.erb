@@ -1,20 +1,22 @@
 <%# Cronometro dello step: avvio/ferma/conclusione in testa, sessioni dalla più recente; ✎ corregge una riga sul posto. %>
-<% durata = ->(sec) { m = (sec / 60).round; m >= 60 ? "#{m / 60} h #{format('%02d', m % 60)} min" : "#{m} min" } %>
+<% durata = ->(sec) { sec < 60 ? "#{sec.floor} s" : ((m = (sec / 60).floor) >= 60 ? "#{m / 60} h #{format('%02d', m % 60)} min" : "#{m} min") } %>
 <% orario = ->(v) { Time.iso8601(v).localtime } %>
+<% principale = step.piano.respond_to?(:step_principale) ? step.piano.step_principale : step %>
+<% riferimento = {piano:piano.nome, step:principale.id}.merge(step.piano.respond_to?(:step_principale) ? {sottostep:step.id} : {}) %>
 <section class="sessioni">
   <div class="sessioni-head">
-    <p><small>Tempo: <strong><%= durata.(step.minuti_totali * 60) %></strong> · <%= step.sessioni.size %> <%= step.sessioni.size == 1 ? 'sessione' : 'sessioni' %></small></p>
+    <p><small>Tempo: <% totale = step.dati['tempo_precedente_minuti'].to_i * 60 + step.secondi.floor %><strong data-secondi="<%= totale %>" data-attivo="<%= step.sessione_aperta ? 'true' : 'false' %>"><%= durata.(totale) %></strong> · <%= step.sessioni.size %> <%= step.sessioni.size == 1 ? 'sessione' : 'sessioni' %></small></p>
     <div class="step-run">
     <% if step.concluso? %>
       <span class="ok">✓ Concluso il <%= step.concluso_il&.localtime&.strftime('%d/%m alle %H:%M') %></span>
-      <%= button_to '↺ Riapri', conclusione_step_path, params:{piano:piano.nome, step:step.id, operazione:'riapri'}, class:'secondary' %>
+      <%= button_to '↺ Riapri', conclusione_step_path, params:riferimento.merge(operazione:'riapri'), class:'secondary' %>
     <% else %>
       <% if step.sessione_aperta %>
-        <%= button_to '⏸ Ferma', sessione_path, params:{piano:piano.nome, step:step.id, operazione:'pausa'}, class:'secondary' %>
+        <%= button_to '⏸ Ferma', sessione_path, params:riferimento.merge(operazione:'pausa'), class:'secondary' %>
       <% else %>
-        <%= button_to(step.sessioni.empty? ? '▶ Avvia' : '▶ Riprendi', sessione_path, params:{piano:piano.nome, step:step.id, operazione:'avvia'}, class:'secondary') %>
+        <%= button_to(step.sessioni.empty? ? '▶ Avvia' : '▶ Riprendi', sessione_path, params:riferimento.merge(operazione:'avvia'), class:'secondary') %>
       <% end %>
-      <%= button_to '✓ Concludi', conclusione_step_path, params:{piano:piano.nome, step:step.id, operazione:'concludi'} %>
+      <%= button_to '✓ Concludi', conclusione_step_path, params:riferimento.merge(operazione:'concludi') %>
     <% end %>
     </div>
   </div>
@@ -28,7 +30,8 @@
             <td class="sessione-azioni"><button type="button" class="link-button" data-edit-toggle="<%= riga %>" aria-controls="<%= riga %>" aria-expanded="false" aria-label="Correggi sessione" title="Correggi">✎</button></td></tr>
           <tr id="<%= riga %>" class="step-edit sessione-edit-riga" hidden><td colspan="4">
             <%= form_with url: sessione_path, local: true, class: 'sessione-edit' do |f| %>
-              <%= f.hidden_field :piano, value: piano.nome %><%= f.hidden_field :step, value: step.id %>
+              <%= f.hidden_field :piano, value: piano.nome %><%= f.hidden_field :step, value: principale.id %>
+              <% if riferimento[:sottostep] %><%= f.hidden_field :sottostep, value: step.id %><% end %>
               <%= f.hidden_field :operazione, value: 'correggi' %><%= f.hidden_field :indice, value: indice %>
               <label>Inizio <input type="datetime-local" name="inizio" value="<%= inizio.strftime('%Y-%m-%dT%H:%M') %>" required></label>
               <label>Fine <input type="datetime-local" name="fine" value="<%= fine.strftime('%Y-%m-%dT%H:%M') %>" max="<%= Time.now.strftime('%Y-%m-%dT%H:%M') %>" required></label>

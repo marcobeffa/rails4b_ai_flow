@@ -4,8 +4,14 @@ module Rails4bAiFlow
     protect_from_forgery with: :exception
     before_action :solo_locale
     around_action :blocco_scrittura, except: :index
+    # Errore in un'azione: si torna alla stessa pagina con l'avviso in alto.
     rescue_from ArgumentError, Psych::Exception, KeyError, SystemCallError do |e|
-      render plain: e.message, status: :unprocessable_entity
+      if request.get?
+        render plain: e.message, status: :unprocessable_entity
+      else
+        flash[:alert] = e.message
+        redirect_back fallback_location: root_path(piano: params[:piano].presence || params[:nome].presence, step: params[:step].presence), status: :see_other
+      end
     end
     def index
       # Formato precedente: le bozze Markdown entrano nello YAML del progetto (una volta sola).
@@ -18,6 +24,7 @@ module Rails4bAiFlow
       @errori = Piano.errori_piani(Piano.root)
       @cestino = Piano.cestino(Piano.root)
       @progetti = Piano.nomi(Piano.root)
+      @dime = Piano.elenco(Piano.root)
       @nome = params[:piano].presence && Piano.identificatore!(params[:piano])
       @scheda = params[:scheda].presence || 'da_realizzare'
       raise ArgumentError, 'Scheda non valida' unless %w[da_realizzare aperti chiusi].include?(@scheda)
@@ -37,13 +44,13 @@ module Rails4bAiFlow
       render :index, layout: false
     end
     def crea
-      nome = Piano.crea(Piano.root, params[:titolo], params[:descrizione])
+      nome = Piano.crea(Piano.root, params[:titolo], params[:descrizione], params.permit(*Piano::INFO_PROGETTO).to_h)
       redirect_to root_path(piano: nome), status: :see_other
     end
     # Titolo e descrizione del progetto, modificati dalla sua pagina.
     def descrizione
       piano = carica_piano
-      piano.salva_descrizione!(titolo: params[:titolo], descrizione: params[:descrizione])
+      piano.salva_descrizione!(titolo: params[:titolo], descrizione: params[:descrizione], info: params.permit(*Piano::INFO_PROGETTO).to_h)
       redirect_to root_path(piano: piano.nome), status: :see_other
     end
     # Aggiunta (in coda) e modifica di uno step scritto a mano.
@@ -63,24 +70,34 @@ module Rails4bAiFlow
       redirect_to root_path(piano: piano.nome, step: step.id), status: :see_other
     end
     def conclusione_step
-      piano, step = selezione
+      piano, step, principale = selezione
       case params[:operazione]
       when 'concludi' then step.concludi_rapido!(note: params[:note])
       when 'riapri' then step.riapri!
       else raise ArgumentError, 'Operazione non valida'
       end
       # Si resta sullo step: conclusione e sessioni restano in vista; la freccia → porta al successivo.
-      redirect_to root_path(piano: piano.nome, step: step.id), status: :see_other
+      redirect_to root_path(piano: piano.nome, step: principale.id, anchor: params[:sottostep].present? ? "sottostep-#{step.id}" : nil), status: :see_other
     end
     def sessione
-      piano, step = selezione
+      piano, step, principale = selezione
       case params[:operazione]
       when 'avvia' then step.avvia!
       when 'pausa' then step.termina!(note: params[:note])
       when 'correggi' then step.correggi_sessione!(params[:indice], inizio: params[:inizio], fine: params[:fine], note: params[:note])
       else raise ArgumentError, 'Operazione non valida'
       end
-      redirect_to root_path(piano: piano.nome, step: step.id), status: :see_other
+      redirect_to root_path(piano: piano.nome, step: principale.id, anchor: params[:sottostep].present? ? "sottostep-#{step.id}" : nil), status: :see_other
+    end
+    def progetto_annidato
+      piano = carica_piano
+      step = piano.step(params[:step])
+      case params[:operazione].presence || 'copia'
+      when 'copia' then piano.copia_progetto_annidato!(step.id, params[:dima])
+      when 'elimina' then piano.rimuovi_progetto_annidato!(step.id)
+      else raise ArgumentError, 'Operazione non valida'
+      end
+      redirect_to root_path(piano: piano.nome, step: step.id, anchor: 'progetto-annidato'), status: :see_other
     end
     def chiusura
       piano = carica_piano
@@ -131,7 +148,10 @@ module Rails4bAiFlow
     end
     def selezione
       piano = carica_piano
-      [piano, piano.step(params[:step])]
+      principale = piano.step(params[:step])
+      selezionato = params[:sottostep].present? ? principale.progetto_annidato&.step(params[:sottostep]) : principale
+      raise ArgumentError, 'Progetto annidato inesistente' unless selezionato
+      [piano, selezionato, principale]
     end
     def solo_locale
       head :forbidden unless Rails.env.development? && %w[127.0.0.1 ::1].include?(request.remote_ip) && %w[127.0.0.1 ::1].include?(request.get_header('REMOTE_ADDR'))

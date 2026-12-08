@@ -12,6 +12,12 @@ Tutte le modifiche significative della Rails Engine sono registrate qui, dalla p
 - Titolo e descrizione della bozza mostrati come contenuto formattato; stime convertite in ore/minuti e collegamento al piano disponibile nel breadcrumb.
 - Dashboard progetti con tabella e schede Da realizzare, Aperti e Chiusi.
 
+## [0.8.0] — 2026-12-06
+
+- Un progetto esterno può essere usato come dima e copiato dentro uno step come progetto annidato.
+- I sottostep copiati hanno sessioni, prompt e conclusione indipendenti; la dima non viene modificata.
+- Lo step principale può concludersi soltanto dopo tutti i sottostep annidati.
+
 ## [0.7.1] — 2026-11-27
 
 - Dashboard Progetti derivata dalle bozze; creazione di un progetto tramite Markdown e titolo unico di visualizzazione.

@@ -1,3 +1,4 @@
+require 'open3'
 require 'yaml'
 require 'fileutils'
 require 'tempfile'
@@ -44,7 +45,25 @@ module Rails4bAiFlow
       end
     end
     # Un progetto è un solo file: piani/<nome>.yml con titolo, descrizione (Markdown), step.
-    def self.crea(root, titolo, descrizione)
+    # Dati del progetto oltre a titolo e descrizione: tutti facoltativi.
+    # dominio: un unico campo (es. app.posturacorretta.org); brand: nome o slug; responsabile: nome e cognome.
+    INFO_PROGETTO = %w[dominio brand responsabile].freeze
+    ORDINE_CHIAVI = %w[titolo descrizione dominio brand responsabile prompt_step steps chiusura].freeze
+    def self.info_pulite(valori)
+      INFO_PROGETTO.to_h do |k|
+        v = valori.to_h[k].to_s.strip.gsub(/\s+/, ' ')
+        raise ArgumentError, "#{k.capitalize} troppo lungo" if v.bytesize > 200
+        [k, v]
+      end
+    end
+    # Responsabile proposto alla creazione: il nome configurato in git su questo computer.
+    def self.responsabile_predefinito
+      out, status = Open3.capture2('git', 'config', 'user.name')
+      status.success? ? out.strip : ''
+    rescue SystemCallError
+      ''
+    end
+    def self.crea(root, titolo, descrizione, info = {})
       titolo = titolo.to_s.strip.gsub(/\s+/, ' ')
       descrizione = descrizione.to_s.strip
       raise ArgumentError, 'Titolo obbligatorio' if titolo.empty?
@@ -52,7 +71,8 @@ module Rails4bAiFlow
       base = Time.now.strftime('%d_%m_%Y_%H_%M') + '_' + slug(titolo, 'progetto')
       nome, n = base, 1
       nome = "#{base}_#{n += 1}" while File.exist?(piano_path(root, nome)) || File.exist?(percorso(root, 'piani', nome))
-      dati = {'titolo'=>titolo, 'descrizione'=>descrizione, 'steps'=>[], 'chiusura'=>CHIUSURA.to_h { |f| [f, false] }}
+      dati = {'titolo'=>titolo, 'descrizione'=>descrizione}.merge(info_pulite(info).reject { |_, v| v.empty? })
+      dati.merge!('steps'=>[], 'chiusura'=>CHIUSURA.to_h { |f| [f, false] })
       scrivi(piano_path(root, nome), YAML.dump(dati))
       nome
     end
@@ -143,14 +163,40 @@ module Rails4bAiFlow
           fine = sessione['fine']
           raise ArgumentError, 'Fine sessione non valida' unless fine.nil? || (fine.is_a?(String) && Time.iso8601(fine) >= inizio)
         end
+        valida_progetto_annidato!(s['progetto_annidato']) if s.key?('progetto_annidato')
       end
       raise ArgumentError, 'Modello del prompt non valido' unless data['prompt_step'].nil? || data['prompt_step'].is_a?(String)
       raise ArgumentError, 'Descrizione non valida' unless data['descrizione'].nil? || data['descrizione'].is_a?(String)
+      INFO_PROGETTO.each { |k| raise ArgumentError, "#{k.capitalize} non valido" unless data[k].nil? || data[k].is_a?(String) }
       %w[bozza bozza_impronta].each { |k| data.delete(k) }
       chiusura = data['chiusura'] || {}
       raise ArgumentError, 'Chiusura non valida' unless chiusura.is_a?(Hash)
       data['chiusura'] = CHIUSURA.to_h { |f| [f, chiusura[f] == true] }
       data
+    end
+    def self.valida_progetto_annidato!(progetto)
+      raise ArgumentError, 'Progetto annidato non valido' unless progetto.is_a?(Hash)
+      raise ArgumentError, 'Titolo progetto annidato mancante' unless progetto['titolo'].is_a?(String) && !progetto['titolo'].strip.empty?
+      raise ArgumentError, 'Origine progetto annidato non valida' unless progetto.dig('origine', 'piano').is_a?(String)
+      identificatore!(progetto.dig('origine', 'piano'))
+      steps = progetto['steps']
+      raise ArgumentError, 'Sottostep non validi' unless steps.is_a?(Array) && steps.length.between?(1, 100)
+      ids = []
+      steps.each do |s|
+        raise ArgumentError, 'Sottostep non valido' unless s.is_a?(Hash) && s['titolo'].is_a?(String) && !s['titolo'].strip.empty?
+        s['id'] = identificatore!(s['id'].to_s)
+        raise ArgumentError, 'ID sottostep duplicato' if ids.include?(s['id'])
+        ids << s['id']
+        s['sessioni'] ||= []
+        raise ArgumentError, 'Sessioni sottostep non valide' unless s['sessioni'].is_a?(Array)
+        s['sessioni'].each do |sessione|
+          raise ArgumentError, 'Sessione sottostep non valida' unless sessione.is_a?(Hash) && sessione['inizio'].is_a?(String)
+          inizio = Time.iso8601(sessione['inizio'])
+          fine = sessione['fine']
+          raise ArgumentError, 'Fine sessione sottostep non valida' unless fine.nil? || (fine.is_a?(String) && Time.iso8601(fine) >= inizio)
+        end
+      end
+      true
     end
     def self.scrivi(path, text)
       FileUtils.mkdir_p(File.dirname(path))
@@ -256,13 +302,18 @@ module Rails4bAiFlow
     def self.piano_path(root, nome)
       percorso(root, 'piani', identificatore!(nome) + '.yml')
     end
-    def salva_descrizione!(titolo:, descrizione:)
+    def salva_descrizione!(titolo:, descrizione:, info: nil)
       titolo = titolo.to_s.strip.gsub(/\s+/, ' ')
       descrizione = descrizione.to_s.gsub("\r\n", "\n").strip
       raise ArgumentError, 'Titolo obbligatorio' if titolo.empty?
       raise ArgumentError, 'Descrizione troppo grande' if titolo.bytesize > 200 || descrizione.bytesize > 100_000
       dati['titolo'] = titolo
       dati['descrizione'] = descrizione
+      if info
+        self.class.info_pulite(info).each { |k, v| v.empty? ? dati.delete(k) : dati[k] = v }
+        ordinati = ORDINE_CHIAVI.select { |k| dati.key?(k) }
+        dati.replace(ordinati.to_h { |k| [k, dati[k]] }.merge(dati.except(*ordinati)))
+      end
       salva!
     end
     def verifica_sessioni!
@@ -280,6 +331,37 @@ module Rails4bAiFlow
         salva!
       end
       corrente
+    end
+    # Copia una dima esterna dentro uno step. La copia non mantiene alcun legame operativo con la dima.
+    def copia_progetto_annidato!(step_id, dima_nome, ora: Time.now)
+      verifica_sessioni!
+      corrente = step(step_id)
+      raise ArgumentError, 'Lo step contiene già un progetto annidato' if corrente.progetto_annidato
+      dima_nome = self.class.identificatore!(dima_nome)
+      raise ArgumentError, 'Un progetto non può usare sé stesso come dima' if dima_nome == nome
+      dima = self.class.new(root, dima_nome)
+      raise ArgumentError, 'La dima non contiene step' if dima.steps.empty?
+      sottostep = dima.steps.map do |s|
+        {'id'=>s.id, 'titolo'=>s.dati['titolo'].to_s, 'descrizione'=>s.dati['descrizione'].to_s, 'sessioni'=>[]}
+      end
+      corrente.dati['progetto_annidato'] = {
+        'origine'=>{'piano'=>dima.nome, 'copiato_il'=>ora.iso8601},
+        'titolo'=>dima.dati['titolo'].to_s,
+        'descrizione'=>dima.dati['descrizione'].to_s,
+        'steps'=>sottostep
+      }
+      self.class.valida_progetto_annidato!(corrente.dati['progetto_annidato'])
+      salva!
+      corrente.progetto_annidato
+    end
+    def rimuovi_progetto_annidato!(step_id)
+      verifica_sessioni!
+      corrente = step(step_id)
+      annidato = corrente.progetto_annidato || raise(ArgumentError, 'Progetto annidato inesistente')
+      raise ArgumentError, 'Il progetto annidato contiene già lavorazione e non può essere eliminato' unless annidato.eliminabile?
+      corrente.dati.delete('progetto_annidato')
+      salva!
+      true
     end
     def self.piano_per_operazione(root,nome)
       path = piano_path(root,nome)
