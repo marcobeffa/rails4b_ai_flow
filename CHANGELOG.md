@@ -4,6 +4,7 @@ Tutte le modifiche significative della Rails Engine sono registrate qui, dalla p
 
 ## [Non rilasciato]
 
+- Titolo e descrizione dello step attualmente in lavorazione possono essere aggiornati senza fermare il cronometro; resta bloccata la modifica di uno step diverso da quello con sessione attiva.
 - Azioni Modifica, Elimina e Approva disponibili per ogni step anche nella vista YAML del piano associato.
 - L’approvazione del piano e le modifiche strutturali non generano più automaticamente documenti Markdown.
 - Revisione guidata del piano YAML: un step alla volta, approvazione provvisoria, modifica o rimozione temporanea, avanzamento consentito dopo l’esame e conferma finale.

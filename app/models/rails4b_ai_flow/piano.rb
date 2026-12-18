@@ -326,8 +326,10 @@ module Rails4bAiFlow
       raise ArgumentError, 'Concludi prima le sessioni attive' if steps.any?(&:sessione_aperta)
     end
     def modifica_step!(id, titolo:, descrizione:)
-      verifica_sessioni!
       corrente = step(id)
+      if steps.any? { |s| s.sessione_aperta && s.id != corrente.id }
+        raise ArgumentError, 'Concludi prima la sessione attiva su un altro step'
+      end
       proposta = self.class.leggi_yaml(YAML.dump({
         'titolo'=>dati['titolo'], 'descrizione'=>dati['descrizione'],
         'steps'=>[{'id'=>corrente.id, 'titolo'=>titolo, 'descrizione'=>descrizione}]
