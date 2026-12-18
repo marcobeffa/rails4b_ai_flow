@@ -1,0 +1,13 @@
+<%# Suggerimenti per dominio, Node e profilo dai model dell'app ospite, se presenti (vedi Rails4bAiFlow::Contesti).
+    Si può sempre scrivere a mano: nel piano si salva lo slug come testo. %>
+<% contesti = {
+     'dominio' => Rails4bAiFlow::Contesti.opzioni('dominio'),
+     'node' => Rails4bAiFlow::Contesti.opzioni_node,
+     'profilo' => Rails4bAiFlow::Contesti.opzioni('profilo')
+   } %>
+<% contesti.each do |campo, opzioni| %>
+  <% next if opzioni.empty? %>
+  <datalist id="contesti-<%= campo %>">
+    <% opzioni.each do |slug, etichetta| %><option value="<%= slug %>"<% if etichetta != slug %> label="<%= etichetta %>"<% end %>></option><% end %>
+  </datalist>
+<% end %>

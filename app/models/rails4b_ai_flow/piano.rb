@@ -46,9 +46,10 @@ module Rails4bAiFlow
     end
     # Un progetto è un solo file: piani/<nome>.yml con titolo, descrizione (Markdown), step.
     # Dati del progetto oltre a titolo e descrizione: tutti facoltativi.
-    # dominio: un unico campo (es. app.posturacorretta.org); brand: nome o slug; responsabile: nome e cognome.
-    INFO_PROGETTO = %w[dominio brand responsabile].freeze
-    ORDINE_CHIAVI = %w[titolo descrizione dominio brand responsabile prompt_step steps chiusura].freeze
+    # dominio: hostname (es. posturacorretta.org); node: slug del Node; profilo: slug del profilo proprietario;
+    # responsabile: nome e cognome. Si salvano sempre come testo: vedi Contesti per i suggerimenti dal database.
+    INFO_PROGETTO = %w[dominio node profilo responsabile].freeze
+    ORDINE_CHIAVI = %w[titolo descrizione dominio node profilo responsabile prompt_step steps chiusura].freeze
     def self.info_pulite(valori)
       INFO_PROGETTO.to_h do |k|
         v = valori.to_h[k].to_s.strip.gsub(/\s+/, ' ')
@@ -167,6 +168,11 @@ module Rails4bAiFlow
       end
       raise ArgumentError, 'Modello del prompt non valido' unless data['prompt_step'].nil? || data['prompt_step'].is_a?(String)
       raise ArgumentError, 'Descrizione non valida' unless data['descrizione'].nil? || data['descrizione'].is_a?(String)
+      # Formato precedente: `brand` diventa `node`, se node non è già indicato.
+      if data.key?('brand')
+        brand = data.delete('brand')
+        data['node'] = brand.strip if data['node'].to_s.strip.empty? && brand.is_a?(String) && !brand.strip.empty?
+      end
       INFO_PROGETTO.each { |k| raise ArgumentError, "#{k.capitalize} non valido" unless data[k].nil? || data[k].is_a?(String) }
       %w[bozza bozza_impronta].each { |k| data.delete(k) }
       chiusura = data['chiusura'] || {}

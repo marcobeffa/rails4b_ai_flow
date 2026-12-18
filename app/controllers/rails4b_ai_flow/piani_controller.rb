@@ -1,6 +1,7 @@
 module Rails4bAiFlow
   # Un progetto è un file piani/<nome>.yml: titolo, descrizione, step (comandi per l'AI).
   class PianiController < ActionController::Base
+    helper ContestiHelper
     protect_from_forgery with: :exception
     before_action :solo_locale
     around_action :blocco_scrittura, except: :index
@@ -34,6 +35,10 @@ module Rails4bAiFlow
         return redirect_to root_path(@avanzamenti.fetch(@nome).destinazione)
       end
       @progetti = @progetti.sort_by { |nome| [@avanzamenti.fetch(nome).priorita, @avanzamenti.fetch(nome).titolo.downcase] }
+      # Filtro per profilo, dominio e Node: si applica prima dei conteggi, così le schede contano i progetti filtrati.
+      @catalogo = CatalogoContesti.carica
+      @filtro = FiltroProgetti.new(params.permit(*FiltroProgetti::CAMPI).to_h, @catalogo)
+      @progetti = @progetti.select { |nome| @filtro.include?(@avanzamenti.fetch(nome).piano&.dati || {}) } if @filtro.attivo?
       @conteggi_schede = @progetti.each_with_object(Hash.new(0)) { |nome, conteggi| conteggi[@avanzamenti.fetch(nome).categoria] += 1 }
       @progetti = @progetti.select { |nome| @avanzamenti.fetch(nome).categoria == @scheda }
       if @nome

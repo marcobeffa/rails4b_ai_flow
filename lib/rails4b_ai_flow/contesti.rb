@@ -32,6 +32,29 @@ module Rails4bAiFlow
 
       def ripristina!
         @sorgenti = nil
+        @profili_dei_node = nil
+      end
+
+      # Funzione facoltativa dell'app ospite: riceve gli id dei Node-dominio e restituisce
+      # {node_id => slug del profilo}. Senza, il profilo non viene dedotto dal Node.
+      attr_accessor :profili_dei_node
+
+      # Catalogo per i filtri: Node con genitore, domini attivi e profili dei Node-dominio.
+      def catalogo
+        nodi = model('node')
+        domini = model('dominio')
+        sn, sd = sorgenti['node'], sorgenti['dominio']
+        unless nodi && domini && %w[id parent_id].all? { |c| nodi.column_names.include?(c) } && domini.column_names.include?('node_id')
+          return CatalogoContesti.new
+        end
+        righe = nodi.order(sn.slug).limit(LIMITE).pluck('id', 'parent_id', sn.slug, sn.etichetta)
+        attivi = domini.column_names.include?('active') ? domini.where('active' => true) : domini
+        host_di = {}
+        attivi.order(sd.slug).limit(LIMITE).pluck('node_id', sd.slug).each { |id, host| host_di[id] ||= host.to_s if id }
+        profili = profili_dei_node ? profili_dei_node.call(host_di.keys).to_h : {}
+        CatalogoContesti.new(nodi: righe, domini: host_di, profili: profili)
+      rescue StandardError
+        CatalogoContesti.new
       end
 
       # Il model esiste nell'app ospite, ha la colonna dello slug ed è interrogabile.
@@ -53,6 +76,41 @@ module Rails4bAiFlow
         end.uniq(&:first)
       rescue StandardError
         []
+      end
+
+      # Suggerimenti dei Node con etichetta "dominio · titolo", ordinati per dominio e titolo.
+      # Il dominio è quello del Node-dominio più vicino risalendo i genitori (colonne `id` e `parent_id`
+      # del Node, `node_id` del Domain). Se mancano queste colonne restano i suggerimenti semplici.
+      def opzioni_node
+        nodi = model('node') or return []
+        domini = model('dominio')
+        sn, sd = sorgenti['node'], sorgenti['dominio']
+        colonne = nodi.column_names
+        return opzioni('node') unless domini && %w[id parent_id].all? { |c| colonne.include?(c) } && domini.column_names.include?('node_id')
+
+        righe = nodi.order(sn.slug).limit(LIMITE).pluck('id', 'parent_id', sn.slug, sn.etichetta)
+        attivi = domini.column_names.include?('active') ? domini.where('active' => true) : domini
+        host_di = {}
+        attivi.order(sd.slug).limit(LIMITE).pluck('node_id', sd.slug).each { |id, host| host_di[id] ||= host.to_s if id }
+        genitore = righe.to_h { |id, parent_id, *| [id, parent_id] }
+        dominio_di = lambda do |id|
+          visti = {}
+          while id && !visti[id]
+            return host_di[id] if host_di[id]
+            visti[id] = true
+            id = genitore[id]
+          end
+          nil
+        end
+        righe.filter_map do |id, _, slug, titolo|
+          slug = slug.to_s.strip
+          next if slug.empty?
+          titolo = titolo.to_s.strip.empty? ? slug : titolo.to_s.strip
+          host = dominio_di.call(id)
+          [slug, host ? "#{host} · #{titolo}" : titolo, host.to_s]
+        end.uniq(&:first).sort_by { |slug, etichetta, host| [host.empty? ? 1 : 0, host, etichetta, slug] }.map { |s, e, _| [s, e] }
+      rescue StandardError
+        opzioni('node')
       end
 
       # true/false se il model c'è; nil se non è verificabile (testo libero, nessun avviso).

@@ -1,0 +1,56 @@
+<%# Barra dei filtri della lista progetti: profilo, dominio e Node, con autocompletamento.
+    - Node: dominio e profilo vengono dedotti (mostrati in grigio nei campi vuoti).
+    - Dominio: il Node suggerisce solo i discendenti del dominio.
+    - Profilo: il dominio suggerisce solo i domini di quel profilo.
+    Scegliere un valore invia il filtro; i valori restano nell'indirizzo e valgono per tutte le schede. %>
+<%
+  dominio_scelto = @filtro.dominio_effettivo
+  profilo_scelto = @filtro.valore('profilo')
+  opzioni_profilo = Rails4bAiFlow::Contesti.opzioni('profilo')
+  opzioni_dominio = Rails4bAiFlow::Contesti.opzioni('dominio')
+  unless profilo_scelto.empty?
+    domini_profilo = @catalogo.domini_del_profilo(profilo_scelto)
+    opzioni_dominio = opzioni_dominio.select { |slug, _| domini_profilo.include?(slug) } if domini_profilo.any?
+  end
+  opzioni_node = Rails4bAiFlow::Contesti.opzioni_node
+  unless dominio_scelto.empty?
+    discendenti = @catalogo.discendenti(dominio_scelto)
+    opzioni_node = opzioni_node.select { |slug, _| discendenti.include?(slug) } if discendenti.any?
+  end
+  campi = [['profilo', 'Profilo', opzioni_profilo], ['dominio', 'Dominio', opzioni_dominio], ['node', 'Node', opzioni_node]]
+%>
+<%= form_with url: root_path, method: :get, local: true, class: 'filtro-progetti', id: 'filtro-progetti', role: 'search', aria: {label: 'Filtra i progetti per profilo, dominio e Node'} do |f| %>
+  <%= hidden_field_tag :scheda, @scheda %>
+  <% campi.each do |campo, titolo, opzioni| %>
+    <% dedotto = @filtro.dedotti[campo].to_s %>
+    <label><%= titolo %>
+      <%= text_field_tag campo, @filtro.valori[campo], list: "filtro-#{campo}", autocomplete: 'off', maxlength: 200,
+            placeholder: (dedotto.empty? ? "tutti" : "#{dedotto} (dal Node)"),
+            title: (dedotto.empty? ? nil : "Dedotto dal Node scelto: #{dedotto}"), data: {filtro: campo} %>
+    </label>
+    <% if opzioni.any? %>
+      <datalist id="filtro-<%= campo %>">
+        <% opzioni.each do |slug, etichetta| %><option value="<%= slug %>"<% if etichetta != slug %> label="<%= etichetta %>"<% end %>></option><% end %>
+      </datalist>
+    <% end %>
+  <% end %>
+  <noscript><%= submit_tag 'Filtra', name: nil %></noscript>
+  <% if @filtro.attivo? %><%= link_to '✕ Azzera', root_path(scheda: @scheda), class: 'filtro-azzera' %><% end %>
+<% end %>
+<script>
+(() => {
+  const form = document.getElementById('filtro-progetti');
+  if (!form) return;
+  const invia = () => form.requestSubmit();
+  form.querySelectorAll('input[data-filtro]').forEach(input => {
+    const valoreIniziale = input.value;
+    // Scelta da un elenco di suggerimenti: invia subito se il valore è una delle opzioni.
+    input.addEventListener('input', () => {
+      const lista = input.list;
+      if (lista && Array.from(lista.options).some(o => o.value === input.value)) invia();
+    });
+    // Testo scritto a mano o campo svuotato: invia quando si esce dal campo.
+    input.addEventListener('change', () => { if (input.value !== valoreIniziale) invia(); });
+  });
+})();
+</script>

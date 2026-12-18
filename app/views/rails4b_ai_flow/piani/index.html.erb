@@ -15,7 +15,7 @@ dialog{width:min(620px,calc(100% - 32px));border:1px solid #ddd;border-radius:12
 
 
 
-.topbar{min-height:42px}.brand{flex:0 0 auto;color:#65676d;font-size:13px;font-weight:700;letter-spacing:.02em}.breadcrumb-sticky{position:sticky;top:0;z-index:10;margin:10px 0;background:#f6f7f8;border-radius:8px;transition:box-shadow .15s,border-radius .15s}.breadcrumb-sticky.is-sticky{border-radius:0 0 8px 8px;box-shadow:0 7px 14px -8px #0008}.breadcrumb{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;overflow-x:auto;white-space:nowrap;margin:0;padding:6px 8px;scrollbar-width:thin;font-size:13px}.breadcrumb>*{flex:0 0 auto}.breadcrumb a{padding:6px 9px;border-radius:999px;color:#666;text-decoration:none}.breadcrumb a:hover{background:#f1f1f3;color:#a52c35}.breadcrumb a[aria-current=page],.breadcrumb span[aria-current]{padding:6px 9px;border-radius:999px;background:#f8e8e9;color:#a52c35;font-weight:700}.app-footer{margin-top:28px;padding:14px 0;border-top:1px solid #ddd;color:#65676d}.app-footer-meta{display:block;text-align:right;font-size:12px}@media(max-width:600px){.topbar{gap:14px}}
+.filtro-progetti{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:8px 0 12px}.filtro-progetti label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#65676d;flex:1 1 180px}.filtro-progetti input{font:inherit;padding:5px 8px;border:1px solid #d5d7db;border-radius:6px}.filtro-progetti input::placeholder{color:#8a8d93;font-style:italic}.filtro-azzera{font-size:13px;padding-bottom:6px}.contesto-mancante{color:#b45309;font-weight:700;cursor:help}.topbar{min-height:42px}.brand{flex:0 0 auto;color:#65676d;font-size:13px;font-weight:700;letter-spacing:.02em}.breadcrumb-sticky{position:sticky;top:0;z-index:10;margin:10px 0;background:#f6f7f8;border-radius:8px;transition:box-shadow .15s,border-radius .15s}.breadcrumb-sticky.is-sticky{border-radius:0 0 8px 8px;box-shadow:0 7px 14px -8px #0008}.breadcrumb{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;overflow-x:auto;white-space:nowrap;margin:0;padding:6px 8px;scrollbar-width:thin;font-size:13px}.breadcrumb>*{flex:0 0 auto}.breadcrumb a{padding:6px 9px;border-radius:999px;color:#666;text-decoration:none}.breadcrumb a:hover{background:#f1f1f3;color:#a52c35}.breadcrumb a[aria-current=page],.breadcrumb span[aria-current]{padding:6px 9px;border-radius:999px;background:#f8e8e9;color:#a52c35;font-weight:700}.app-footer{margin-top:28px;padding:14px 0;border-top:1px solid #ddd;color:#65676d}.app-footer-meta{display:block;text-align:right;font-size:12px}@media(max-width:600px){.topbar{gap:14px}}
 .step-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.step-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.step-detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}[data-show-of][hidden],.step-edit[hidden]{display:none}.step-edit{margin-top:12px;padding:14px;border:1px solid #eee;border-radius:8px}.step-edit label{display:block;margin-bottom:10px}.step-edit input[type=text]{width:100%}.step-detail-actions form{margin:0}
 
 .step-head .step-title-number{color:#a52c35}
@@ -79,6 +79,7 @@ button.link-button{background:transparent;color:#777;padding:6px 0;font-size:13p
 <header class="topbar">
 <span class="brand">rails4b</span>
 </header>
+<%= render "contesti" %>
 <% if flash[:alert].present? %><p class="flash-alert" role="alert"><%= flash[:alert] %></p><% end %>
 <% if @nome %>
 <% if @piano %><button type="button" class="indice-open" data-indice-open aria-controls="indice-aside">☰ Indice</button><% end %>
@@ -92,7 +93,7 @@ button.link-button{background:transparent;color:#777;padding:6px 0;font-size:13p
   </div>
 </div>
 <% info = Rails4bAiFlow::Piano::INFO_PROGETTO.to_h { |k| [k, @piano&.dati&.dig(k).to_s] } %>
-<% if info.values.any?(&:present?) %><p class="project-info" data-show-of="modifica-descrizione"><%= safe_join([info['dominio'].presence, (info['brand'].presence && "Brand: #{info['brand']}"), (info['responsabile'].presence && "Responsabile: #{info['responsabile']}")].compact, ' · ') %></p><% end %>
+<% if info.values.any?(&:present?) %><p class="project-info" data-show-of="modifica-descrizione"><%= safe_join([valore_contesto('dominio', info['dominio']), valore_contesto('node', info['node'], 'Node'), valore_contesto('profilo', info['profilo'], 'Profilo'), (info['responsabile'].presence && "Responsabile: #{info['responsabile']}")].compact, ' · ') %></p><% end %>
 <div class="project-description markdown" data-show-of="modifica-descrizione"><%= markdown(descrizione_progetto) %></div>
 <%# Modifica: titolo e descrizione (Markdown) prendono il posto della visualizzazione. %>
 <div id="modifica-descrizione" class="step-edit" hidden>
@@ -100,8 +101,9 @@ button.link-button{background:transparent;color:#777;padding:6px 0;font-size:13p
     <%= f.hidden_field :piano, value:@nome %>
     <label>Titolo <%= f.text_field :titolo, value:progetto.titolo, required:true, maxlength:200 %></label>
     <div class="campi-info">
-      <label>Dominio <%= f.text_field :dominio, value:info['dominio'], placeholder:'app.posturacorretta.org', maxlength:200 %></label>
-      <label>Brand <%= f.text_field :brand, value:info['brand'], placeholder:'nome o slug', maxlength:200 %></label>
+      <label>Dominio <%= f.text_field :dominio, value:info['dominio'], placeholder:'posturacorretta.org', maxlength:200, list:'contesti-dominio', autocomplete:'off' %></label>
+      <label>Node <%= f.text_field :node, value:info['node'], placeholder:'slug del Node', maxlength:200, list:'contesti-node', autocomplete:'off' %></label>
+      <label>Profilo <%= f.text_field :profilo, value:info['profilo'], placeholder:'slug del profilo', maxlength:200, list:'contesti-profilo', autocomplete:'off' %></label>
       <label>Responsabile <%= f.text_field :responsabile, value:info['responsabile'], placeholder:'nome e cognome', maxlength:200 %></label>
     </div>
     <label>Descrizione (Markdown) <%= f.text_area :descrizione, value:descrizione_progetto, class:'draft-editor', rows:16, spellcheck:true %></label>
@@ -125,17 +127,19 @@ button.link-button{background:transparent;color:#777;padding:6px 0;font-size:13p
 <div class="project-toolbar"><h2>Progetti</h2><button type="button" id="apri-progetto">+ Nuovo progetto</button></div>
 <% @errori.each do |errore| %><p><%= errore %></p><% end %>
 <dialog id="modal-progetto"><h2>Nuovo progetto</h2><%= form_with url: crea_path, local:true do |f| %><label>Titolo del progetto <%= f.text_field :titolo, required:true, autofocus:true %></label><div class="campi-info">
-      <label>Dominio <%= f.text_field :dominio, value:{'responsabile'=>Rails4bAiFlow::Piano.responsabile_predefinito}['dominio'], placeholder:'app.posturacorretta.org', maxlength:200 %></label>
-      <label>Brand <%= f.text_field :brand, value:{'responsabile'=>Rails4bAiFlow::Piano.responsabile_predefinito}['brand'], placeholder:'nome o slug', maxlength:200 %></label>
+      <label>Dominio <%= f.text_field :dominio, placeholder:'posturacorretta.org', maxlength:200, list:'contesti-dominio', autocomplete:'off' %></label>
+      <label>Node <%= f.text_field :node, placeholder:'slug del Node', maxlength:200, list:'contesti-node', autocomplete:'off' %></label>
+      <label>Profilo <%= f.text_field :profilo, placeholder:'slug del profilo', maxlength:200, list:'contesti-profilo', autocomplete:'off' %></label>
       <label>Responsabile <%= f.text_field :responsabile, value:{'responsabile'=>Rails4bAiFlow::Piano.responsabile_predefinito}['responsabile'], placeholder:'nome e cognome', maxlength:200 %></label>
     </div><label>Descrizione <%= f.text_area :descrizione, rows:6 %></label><div class="modal-actions"><%= f.submit 'Crea progetto' %> <button type="button" class="secondary" id="chiudi-progetto">Annulla</button></div><% end %></dialog>
+<%= render 'filtro_progetti' %>
 <nav class="project-tabs" aria-label="Filtra progetti">
   <% [['da_realizzare','Da realizzare'],['aperti','Aperti'],['chiusi','Chiusi']].each do |chiave, titolo| %>
-    <%= link_to safe_join([titolo, content_tag(:span, @conteggi_schede[chiave], class:'project-tabs-count')], ' '), root_path(scheda:chiave), aria: (@scheda == chiave ? {current:'page'} : {}) %>
+    <%= link_to safe_join([titolo, content_tag(:span, @conteggi_schede[chiave], class:'project-tabs-count')], ' '), root_path(scheda:chiave, **@filtro.parametri.symbolize_keys), aria: (@scheda == chiave ? {current:'page'} : {}) %>
   <% end %>
 </nav>
 <% if @progetti.empty? %>
-  <p class="project-empty">Nessun progetto nella scheda “<%= {'da_realizzare'=>'Da realizzare','aperti'=>'Aperti','chiusi'=>'Chiusi'}.fetch(@scheda) %>”.</p>
+  <p class="project-empty">Nessun progetto nella scheda “<%= {'da_realizzare'=>'Da realizzare','aperti'=>'Aperti','chiusi'=>'Chiusi'}.fetch(@scheda) %>”<%= ' con questi filtri' if @filtro.attivo? %>.</p>
 <% else %>
 <div class="table-wrap">
 <table class="project-table"><thead><tr><th>Progetto</th><th>Stato</th><th>Avanzamento</th><th>Azioni</th></tr></thead><tbody>
